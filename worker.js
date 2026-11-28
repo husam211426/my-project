@@ -2932,6 +2932,70 @@ export default {
 
     const url = new URL(request.url);
 
+    // Read-only D1 connectivity check. This endpoint does not modify database data.
+    if (request.method === "GET" && url.pathname === "/db-status") {
+      if (!env.KSHOT_DB) {
+        return jsonResponse({
+          success: false,
+          bindingAvailable: false,
+          bindingName: "KSHOT_DB",
+          error: "D1 binding KSHOT_DB is not available to this Worker deployment.",
+        }, 500);
+      }
+
+      try {
+        const ping = await env.KSHOT_DB.prepare("SELECT 1 AS connected").first();
+        const tableResult = await env.KSHOT_DB.prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('events', 'event_aliases', 'event_details', 'event_sources', 'sync_runs') ORDER BY name"
+        ).all();
+        const indexResult = await env.KSHOT_DB.prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('idx_events_english_name', 'idx_events_arabic_name', 'idx_event_aliases_normalized', 'idx_event_sources_slug', 'idx_events_status') ORDER BY name"
+        ).all();
+
+        const tables = (tableResult.results || []).map(row => row.name);
+        const indexes = (indexResult.results || []).map(row => row.name);
+        const expectedTables = [
+          "events",
+          "event_aliases",
+          "event_details",
+          "event_sources",
+          "sync_runs",
+        ];
+        const expectedIndexes = [
+          "idx_events_english_name",
+          "idx_events_arabic_name",
+          "idx_event_aliases_normalized",
+          "idx_event_sources_slug",
+          "idx_events_status",
+        ];
+        const missingTables = expectedTables.filter(name => !tables.includes(name));
+        const missingIndexes = expectedIndexes.filter(name => !indexes.includes(name));
+
+        return jsonResponse({
+          success: ping?.connected === 1 && missingTables.length === 0 && missingIndexes.length === 0,
+          bindingAvailable: true,
+          bindingName: "KSHOT_DB",
+          databaseConnected: ping?.connected === 1,
+          databaseName: "kingshot_events_db",
+          tables,
+          tableCount: tables.length,
+          missingTables,
+          indexes,
+          indexCount: indexes.length,
+          missingIndexes,
+          readOnlyTest: true,
+        });
+      } catch (error) {
+        return jsonResponse({
+          success: false,
+          bindingAvailable: true,
+          bindingName: "KSHOT_DB",
+          databaseConnected: false,
+          error: String(error),
+        }, 500);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/") {
       return jsonResponse({
         success: true,
@@ -2947,6 +3011,7 @@ export default {
         analysisMethod: "Llama 3.1 8B fast primary, GLM 4.7 fallback on immediate failures, reward-image extraction with Llama 3.2 Vision, unified Arabic analysis with strict source evidence",
         designMode: "single",
         endpoints: [
+          "/db-status",
           "/test-ai",
           "/test-llama",
           "/recognize-event",
