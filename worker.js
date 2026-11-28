@@ -2921,6 +2921,152 @@ async function fetchEventSources(slug) {
   };
 }
 
+
+function getArabicAliasList(slug) {
+  const known = EVENT_NAME_ALIASES[String(slug || "").toLowerCase()] || [];
+  return [...new Set(known.map(value => String(value || "").trim()).filter(Boolean))];
+}
+
+async function saveEventCatalogToD1(env, events, syncRunId) {
+  if (!env.KSHOT_DB) throw new Error("D1 binding KSHOT_DB is unavailable.");
+
+  let eventsUpdated = 0;
+  let aliasesSaved = 0;
+  let sourcesSaved = 0;
+
+  for (const event of events || []) {
+    const slug = String(event.slug || "").trim().toLowerCase();
+    const englishName = String(event.name || nameFromSlug(slug)).trim();
+    if (!validateSlug(slug) || !englishName) continue;
+
+    const arabicAliases = getArabicAliasList(slug);
+    const arabicName = arabicAliases[0] || null;
+
+    await env.KSHOT_DB.prepare(
+      `INSERT INTO events (slug, english_name, arabic_name, description, duration, verified, status, updated_at)
+       VALUES (?, ?, ?, NULL, NULL, 0, 'pending', CURRENT_TIMESTAMP)
+       ON CONFLICT(slug) DO UPDATE SET
+         english_name = excluded.english_name,
+         arabic_name = COALESCE(events.arabic_name, excluded.arabic_name),
+         updated_at = CURRENT_TIMESTAMP`
+    ).bind(slug, englishName, arabicName).run();
+    eventsUpdated++;
+
+    for (const alias of arabicAliases) {
+      const normalized = normalizeEventName(alias);
+      if (!normalized) continue;
+      await env.KSHOT_DB.prepare(
+        `INSERT INTO event_aliases (event_slug, alias, alias_normalized, alias_language)
+         VALUES (?, ?, ?, 'ar')
+         ON CONFLICT(event_slug, alias_normalized) DO UPDATE SET alias = excluded.alias`
+      ).bind(slug, alias, normalized).run();
+      aliasesSaved++;
+    }
+
+    const sourceRoots = Array.isArray(event.sources) && event.sources.length
+      ? event.sources
+      : [event.source || "https://kingshot.wiki/events/"];
+    for (const sourceRoot of [...new Set(sourceRoots)]) {
+      let sourceUrl = String(event.url || "");
+      try {
+        const root = new URL(String(sourceRoot));
+        sourceUrl = new URL(`/events/${encodeURIComponent(slug)}/`, root.origin).href;
+      } catch {
+        if (!sourceUrl) continue;
+      }
+      await env.KSHOT_DB.prepare(
+        `INSERT INTO event_sources (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
+         VALUES (?, ?, ?, NULL, ?, CURRENT_TIMESTAMP)
+         ON CONFLICT(event_slug, source_url) DO UPDATE SET
+           source_name = excluded.source_name,
+           evidence_json = excluded.evidence_json,
+           last_checked_at = CURRENT_TIMESTAMP`
+      ).bind(slug, String(sourceRoot), sourceUrl, JSON.stringify({
+        catalogTitle: englishName,
+        catalogUrl: event.url || null,
+        collectedBy: "sync-events",
+      })).run();
+      sourcesSaved++;
+    }
+  }
+
+  return { eventsUpdated, aliasesSaved, sourcesSaved };
+}
+
+async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisModel, successfulSources) {
+  if (!env.KSHOT_DB) throw new Error("D1 binding KSHOT_DB is unavailable.");
+  const eventName = String(analysis?.eventName || getArabicEventName(slug) || nameFromSlug(slug));
+  await env.KSHOT_DB.prepare(
+    `INSERT INTO events (slug, english_name, arabic_name, verified, status, updated_at)
+     VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+     ON CONFLICT(slug) DO UPDATE SET
+       arabic_name = COALESCE(excluded.arabic_name, events.arabic_name),
+       verified = excluded.verified,
+       status = excluded.status,
+       updated_at = CURRENT_TIMESTAMP`
+  ).bind(slug, nameFromSlug(slug), eventName, validation?.complete ? 1 : 0, validation?.complete ? "verified" : "needs_review").run();
+
+  const analysisJson = JSON.stringify(analysis || {});
+  const validationJson = JSON.stringify(validation || {});
+  const contentHash = await (async () => {
+    try {
+      const bytes = new TextEncoder().encode(analysisJson);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
+    } catch {
+      return null;
+    }
+  })();
+
+  await env.KSHOT_DB.prepare(
+    `INSERT INTO event_details (event_slug, analysis_json, validation_json, content_hash, ai_model, analyzed_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+     ON CONFLICT(event_slug) DO UPDATE SET
+       analysis_json = excluded.analysis_json,
+       validation_json = excluded.validation_json,
+       content_hash = excluded.content_hash,
+       ai_model = excluded.ai_model,
+       analyzed_at = CURRENT_TIMESTAMP,
+       updated_at = CURRENT_TIMESTAMP`
+  ).bind(slug, analysisJson, validationJson, contentHash, String(analysisModel || "unknown")).run();
+
+  for (const source of successfulSources || []) {
+    const sourceName = String(source.source || "Kingshot source");
+    let sourceUrl = sourceName;
+    try {
+      const root = new URL(sourceName);
+      sourceUrl = new URL(`/events/${encodeURIComponent(slug)}/`, root.origin).href;
+    } catch {}
+    await env.KSHOT_DB.prepare(
+      `INSERT INTO event_sources (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
+       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(event_slug, source_url) DO UPDATE SET
+         source_name = excluded.source_name,
+         http_status = excluded.http_status,
+         evidence_json = excluded.evidence_json,
+         last_checked_at = CURRENT_TIMESTAMP`
+    ).bind(slug, sourceName, sourceUrl, Number(source.status) || null, JSON.stringify({
+      title: source.title || "",
+      textLength: source.textLength || String(source.extractedText || "").length,
+      headings: source.structuredContent?.headings?.length || 0,
+      tables: source.structuredContent?.tables?.length || 0,
+      images: source.structuredContent?.images?.length || 0,
+    })).run();
+  }
+
+  return { saved: true, slug, contentHash, sourceCount: (successfulSources || []).length };
+}
+
+async function getD1RecordCounts(env) {
+  const names = ["events", "event_aliases", "event_details", "event_sources", "sync_runs"];
+  const counts = {};
+  for (const name of names) {
+    const row = await env.KSHOT_DB.prepare(`SELECT COUNT(*) AS total FROM ${name}`).first();
+    counts[name] = Number(row?.total || 0);
+  }
+  return counts;
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -3012,6 +3158,8 @@ export default {
         designMode: "single",
         endpoints: [
           "/db-status",
+          "/db-counts",
+          "POST /sync-events (requires SYNC_SECRET)",
           "/test-ai",
           "/test-llama",
           "/recognize-event",
@@ -3302,6 +3450,71 @@ export default {
       });
     }
 
+
+    if (request.method === "POST" && url.pathname === "/sync-events") {
+      const suppliedSecret = request.headers.get("Authorization") || "";
+      if (!env.SYNC_SECRET || suppliedSecret !== `Bearer ${env.SYNC_SECRET}`) {
+        return jsonResponse({ success: false, error: "Unauthorized. Configure SYNC_SECRET and send it as a Bearer token." }, 401);
+      }
+      if (!env.KSHOT_DB) {
+        return jsonResponse({ success: false, error: "D1 binding KSHOT_DB is unavailable." }, 500);
+      }
+
+      const startedAt = Date.now();
+      let runId = null;
+      try {
+        const runInsert = await env.KSHOT_DB.prepare(
+          "INSERT INTO sync_runs (status) VALUES ('running')"
+        ).run();
+        runId = runInsert.meta?.last_row_id || null;
+
+        const catalog = await fetchEventCatalog();
+        if (!catalog.successfulSources) {
+          throw new Error("No event catalog source succeeded.");
+        }
+        const saveResult = await saveEventCatalogToD1(env, catalog.events || [], runId);
+        const counts = await getD1RecordCounts(env);
+
+        if (runId !== null) {
+          await env.KSHOT_DB.prepare(
+            "UPDATE sync_runs SET finished_at = CURRENT_TIMESTAMP, status = 'completed', events_found = ?, events_updated = ? WHERE id = ?"
+          ).bind((catalog.events || []).length, saveResult.eventsUpdated, runId).run();
+        }
+
+        return jsonResponse({
+          success: true,
+          operation: "event_catalog_sync",
+          eventsFound: (catalog.events || []).length,
+          ...saveResult,
+          counts,
+          elapsedMs: Date.now() - startedAt,
+        });
+      } catch (error) {
+        if (runId !== null) {
+          try {
+            await env.KSHOT_DB.prepare(
+              "UPDATE sync_runs SET finished_at = CURRENT_TIMESTAMP, status = 'failed', errors_json = ? WHERE id = ?"
+            ).bind(JSON.stringify([String(error)]), runId).run();
+          } catch {}
+        }
+        return jsonResponse({
+          success: false,
+          operation: "event_catalog_sync",
+          error: String(error),
+          elapsedMs: Date.now() - startedAt,
+        }, 502);
+      }
+    }
+
+    if (request.method === "GET" && url.pathname === "/db-counts") {
+      if (!env.KSHOT_DB) return jsonResponse({ success: false, error: "D1 binding KSHOT_DB is unavailable." }, 500);
+      try {
+        return jsonResponse({ success: true, counts: await getD1RecordCounts(env), readOnlyTest: true });
+      } catch (error) {
+        return jsonResponse({ success: false, error: String(error) }, 500);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/extract-events") {
       const sourceResults = await Promise.all(
         EVENT_SOURCES.map(async source => {
@@ -3472,6 +3685,23 @@ export default {
           ...analysisResult.analysis,
         };
 
+        let databaseSave = null;
+        let databaseSaveError = null;
+        if (env.KSHOT_DB) {
+          try {
+            databaseSave = await saveEventAnalysisToD1(
+              env,
+              slug,
+              finalAnalysis,
+              analysisResult.validation,
+              analysisResult.analysisModel,
+              fetched.successfulSources
+            );
+          } catch (saveError) {
+            databaseSaveError = String(saveError);
+          }
+        }
+
         return jsonResponse({
           success: true,
           test: "Kingshot event details extraction",
@@ -3490,6 +3720,8 @@ export default {
           })),
           aiAnalysis: true,
           analysis: finalAnalysis,
+          databaseSave,
+          databaseSaveError,
           analysisModel: analysisResult.analysisModel,
           fallbackUsed: analysisResult.fallbackUsed,
           primaryModelError: analysisResult.primaryModelError || null,
