@@ -3191,8 +3191,8 @@ async function fetchKingshotCommandEventSource(eventName) {
     const searchData = parseKingshotCommandToolContent(searched);
     const matches = findKingshotCommandMatches(searchData);
     const normalizeCommandTitle = value => normalizeEventName(value)
-      .replace(/[^a-z0-9\\u0600-\\u06ff]+/gi, " ")
-      .replace(/\\s+/g, " ")
+      .replace(/[^a-z0-9\u0600-\u06ff]+/gi, " ")
+      .replace(/\s+/g, " ")
       .trim();
     const normalizedTarget = normalizeCommandTitle(eventName);
     const exactMatches = matches.filter(item => {
