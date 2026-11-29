@@ -3099,7 +3099,7 @@ async function fetchKingshotProKvKSource() {
 const KINGSHOTCOMMAND_MCP_URL = "https://api.kingshotcommand.com/mcp";
 const KINGSHOTCOMMAND_PROTOCOL_VERSION = "2025-03-26";
 
-async function callKingshotCommandMcp(payload) {
+async function callKingshotCommandMcp(payload, protocolVersion = KINGSHOTCOMMAND_PROTOCOL_VERSION) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
   try {
@@ -3109,17 +3109,17 @@ async function callKingshotCommandMcp(payload) {
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
-        "MCP-Protocol-Version": KINGSHOTCOMMAND_PROTOCOL_VERSION,
+        "MCP-Protocol-Version": protocolVersion,
       },
       body: JSON.stringify(payload),
     });
     const raw = await response.text();
-    if (!response.ok) throw new Error(`KingshotCommand MCP HTTP ${response.status}: ${raw.slice(0, 300)}`);
+    if (!response.ok) throw new Error("KingshotCommand MCP HTTP " + response.status + ": " + raw.slice(0, 300));
+    if (!raw.trim()) return null;
     let data;
     try {
       data = JSON.parse(raw);
     } catch {
-      // Streamable HTTP may return a Server-Sent Events stream instead of JSON.
       const messages = raw
         .split(/\r?\n/)
         .filter(line => /^data\s*:/i.test(line))
@@ -3132,6 +3132,7 @@ async function callKingshotCommandMcp(payload) {
       data = messages.find(message =>
         message.id === payload.id && (message.result || message.error)
       ) || messages.find(message => message.result || message.error) || null;
+      if (!data && payload.id === undefined) return null;
       if (!data) {
         throw new Error("KingshotCommand MCP returned neither JSON nor a parseable SSE JSON-RPC response.");
       }
@@ -3184,9 +3185,28 @@ async function fetchKingshotCommandEventSource(eventName) {
   const startedAt = Date.now();
   const source = KINGSHOTCOMMAND_MCP_URL;
   try {
-    const listed = await callKingshotCommandMcp({
-      jsonrpc: "2.0", id: 1, method: "tools/list", params: {},
+    const initialized = await callKingshotCommandMcp({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: KINGSHOTCOMMAND_PROTOCOL_VERSION,
+        capabilities: {},
+        clientInfo: { name: "KingshotAIEventStudio", version: "1.0.0" },
+      },
     });
+    const negotiatedVersion = initialized?.protocolVersion || KINGSHOTCOMMAND_PROTOCOL_VERSION;
+    const supportedVersions = ["2025-03-26", "2025-06-18", "2025-11-25"];
+    if (!supportedVersions.includes(negotiatedVersion)) {
+      throw new Error("KingshotCommand MCP negotiated an unsupported protocol version: " + negotiatedVersion);
+    }
+    await callKingshotCommandMcp({
+      jsonrpc: "2.0",
+      method: "notifications/initialized",
+    }, negotiatedVersion);
+    const listed = await callKingshotCommandMcp({
+      jsonrpc: "2.0", id: 2, method: "tools/list", params: {},
+    }, negotiatedVersion);
     const tools = Array.isArray(listed?.tools) ? listed.tools : [];
     const searchTool = tools.find(tool => tool?.name === "search_database");
     const getTool = tools.find(tool => tool?.name === "get_event");
@@ -3215,9 +3235,9 @@ async function fetchKingshotCommandEventSource(eventName) {
     if (missingSearch.length) throw new Error("Unsupported required search_database fields: " + missingSearch.join(", "));
 
     const searched = await callKingshotCommandMcp({
-      jsonrpc: "2.0", id: 2, method: "tools/call",
+      jsonrpc: "2.0", id: 3, method: "tools/call",
       params: { name: "search_database", arguments: searchArgs },
-    });
+    }, negotiatedVersion);
     const searchData = parseKingshotCommandToolContent(searched);
     const matches = findKingshotCommandMatches(searchData);
     const normalizeCommandTitle = value => normalizeEventName(value)
@@ -3260,9 +3280,9 @@ async function fetchKingshotCommandEventSource(eventName) {
     if (missingGet.length) throw new Error("Unsupported required get_event fields: " + missingGet.join(", "));
 
     const detail = await callKingshotCommandMcp({
-      jsonrpc: "2.0", id: 3, method: "tools/call",
+      jsonrpc: "2.0", id: 4, method: "tools/call",
       params: { name: "get_event", arguments: getArgs },
-    });
+    }, negotiatedVersion);
     const detailData = parseKingshotCommandToolContent(detail);
     const structuredText = [
       "SOURCE: Kingshot Alliance Command public event database",
