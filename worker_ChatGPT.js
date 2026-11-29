@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v11-small-json-chunks";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v12-safe-json-recovery";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -815,18 +815,137 @@ function parseAIJson(content) {
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "");
-
   const firstBrace = cleaned.indexOf("{");
   const lastBrace = cleaned.lastIndexOf("}");
-
-  if (firstBrace < 0 || lastBrace < firstBrace) {
-    throw new Error("AI response is not valid JSON");
-  }
+  if (firstBrace < 0) throw new Error("AI response is not valid JSON");
+  const candidate = cleaned.slice(firstBrace, lastBrace >= firstBrace ? lastBrace + 1 : undefined);
 
   try {
-    return JSON.parse(cleaned.substring(firstBrace, lastBrace + 1));
-  } catch (error) {
-    throw new Error(`Invalid AI JSON: ${String(error)}`);
+    return JSON.parse(candidate);
+  } catch (originalError) {
+    // Recover only fully-formed top-level values from a malformed/truncated
+    // response. Incomplete array items are discarded, never guessed.
+    const source = cleaned.slice(firstBrace);
+    const recovered = {};
+    let cursor = 1;
+    let recoveredCount = 0;
+    let partial = false;
+
+    const skipSpace = index => {
+      while (index < source.length && /\s/.test(source[index])) index++;
+      return index;
+    };
+    const readStringEnd = start => {
+      if (source[start] !== '"') return -1;
+      let escaped = false;
+      for (let i = start + 1; i < source.length; i++) {
+        const ch = source[i];
+        if (escaped) { escaped = false; continue; }
+        if (ch === "\\") { escaped = true; continue; }
+        if (ch === '"') return i + 1;
+      }
+      return -1;
+    };
+    const readValueEnd = start => {
+      const first = source[start];
+      if (first === '"') return readStringEnd(start);
+      if (first === "{" || first === "[") {
+        const stack = [first === "{" ? "}" : "]"];
+        let inString = false, escaped = false;
+        for (let i = start + 1; i < source.length; i++) {
+          const ch = source[i];
+          if (inString) {
+            if (escaped) escaped = false;
+            else if (ch === "\\") escaped = true;
+            else if (ch === '"') inString = false;
+            continue;
+          }
+          if (ch === '"') { inString = true; continue; }
+          if (ch === "{") stack.push("}");
+          else if (ch === "[") stack.push("]");
+          else if (ch === "}" || ch === "]") {
+            if (stack[stack.length - 1] !== ch) return -1;
+            stack.pop();
+            if (!stack.length) return i + 1;
+          }
+        }
+        return -1;
+      }
+      let i = start;
+      while (i < source.length && source[i] !== "," && source[i] !== "}" && source[i] !== "]") i++;
+      return i > start ? i : -1;
+    };
+
+    while (cursor < source.length) {
+      cursor = skipSpace(cursor);
+      if (source[cursor] === "}" || cursor >= source.length) break;
+      if (source[cursor] === ",") cursor = skipSpace(cursor + 1);
+      const keyEnd = readStringEnd(cursor);
+      if (keyEnd < 0) { partial = true; break; }
+      let key;
+      try { key = JSON.parse(source.slice(cursor, keyEnd)); }
+      catch { partial = true; break; }
+      cursor = skipSpace(keyEnd);
+      if (source[cursor] !== ":") { partial = true; break; }
+      cursor = skipSpace(cursor + 1);
+      const valueStart = cursor;
+
+      if (source[cursor] === "[") {
+        const items = [];
+        cursor++;
+        let arrayFinished = false;
+        while (cursor < source.length) {
+          cursor = skipSpace(cursor);
+          if (source[cursor] === "]") { cursor++; arrayFinished = true; break; }
+          if (source[cursor] === ",") cursor = skipSpace(cursor + 1);
+          const itemEnd = readValueEnd(cursor);
+          if (itemEnd < 0) { partial = true; break; }
+          try {
+            items.push(JSON.parse(source.slice(cursor, itemEnd)));
+            cursor = itemEnd;
+          } catch {
+            partial = true;
+            break;
+          }
+        }
+        recovered[key] = items;
+        recoveredCount++;
+        if (!arrayFinished) { partial = true; break; }
+      } else {
+        const valueEnd = readValueEnd(valueStart);
+        if (valueEnd < 0) { partial = true; break; }
+        try {
+          recovered[key] = JSON.parse(source.slice(valueStart, valueEnd));
+          recoveredCount++;
+          cursor = valueEnd;
+        } catch {
+          partial = true;
+          break;
+        }
+      }
+
+      cursor = skipSpace(cursor);
+      if (source[cursor] === ",") continue;
+      if (source[cursor] === "}") break;
+      if (cursor >= source.length) { partial = true; break; }
+      // Permit a missing comma between complete top-level properties.
+      if (source[cursor] === '"') { partial = true; continue; }
+      partial = true;
+      break;
+    }
+
+    if (!recoveredCount) {
+      throw new Error(`Invalid AI JSON: ${String(originalError)}`);
+    }
+    for (const key of ["tasks","pointRules","milestones","milestoneRewards","rankingRewards","staminaInformation","tips","strategies","rewards","conflicts","generalNotes"]) {
+      if (!Array.isArray(recovered[key])) recovered[key] = [];
+    }
+    if (typeof recovered.eventName !== "string") recovered.eventName = "";
+    if (typeof recovered.description !== "string") recovered.description = "";
+    if (typeof recovered.duration !== "string") recovered.duration = "";
+    recovered.__partialJsonRecovered = true;
+    recovered.__partialJsonError = String(originalError);
+    return recovered;
   }
 }
 
@@ -3423,6 +3542,13 @@ async function analyzeEvent(env, slug, successfulSources) {
     const analysisResult = mergeChunkAnalyses(chunkResults);
     const analysis = normalizeAnalysisResult(analysisResult, sourceParts, slug);
     const validation = validateEventAnalysis(analysis, sourceParts);
+    const partialJsonRecovered = chunkResults.some(item => item.data?.__partialJsonRecovered === true);
+    if (partialJsonRecovered) {
+      validation.complete = false;
+      validation.partialJsonRecovered = true;
+      validation.warnings = Array.isArray(validation.warnings) ? validation.warnings : [];
+      validation.warnings.push("تم استرداد العناصر المكتملة فقط من استجابة JSON غير مكتملة؛ يلزم مراجعة البيانات.");
+    }
 
     delete analysis._governorDuelFactsRebuilt;
     delete analysis._governorDuelFactsRecovered;
