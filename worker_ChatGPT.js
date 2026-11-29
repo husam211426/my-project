@@ -3010,8 +3010,8 @@ function buildEventPrompts(slug, sourceParts) {
   const system = `استخرج معلومات فعالية Kingshot من المصادر المرفقة فقط. أعد كائن JSON صحيحاً فقط، بلا Markdown أو نص خارجه.
 في eventName استخدم الاسم العربي الوارد في سطر Arabic event name كما هو، ولا تكتب الاسم الإنجليزي. يجب أن يكون الوصف وكل detail باللغة العربية، مع إبقاء الأرقام والمصطلحات والأسماء الرسمية دقيقة.
 كل عنصر معلومة يجب أن يكون {"detail":"...","evidence":"...","source":"..."}.
-- detail: عربي واضح ومختصر، بحد أقصى 140 حرفاً.
-- evidence: اقتباس حرفي متصل من المصدر نفسه، بحد أقصى 180 حرفاً، دون حذف داخلي أو (...).
+- detail: عربي واضح ومختصر، بحد أقصى 110 أحرف.
+- evidence: اقتباس حرفي متصل من المصدر نفسه، بحد أقصى 110 أحرف، دون حذف داخلي أو (...).
 - source: رابط المصدر الذي يحتوي الاقتباس حرفياً.
 لا تنشئ أي معلومة بلا اقتباس حرفي. لا تخترع أرقاماً أو مددًا أو مكافآت.
 التصنيف: tasks أفعال اللاعب فقط؛ pointRules قواعد النقاط؛ milestones عتبات التقدم؛ milestoneRewards مكافآت المراحل؛ rankingRewards مكافآت الترتيب؛ staminaInformation الطاقة؛ tips نصائح صريحة؛ strategies استراتيجيات صريحة؛ rewards مكافآت عامة؛ generalNotes التسجيل والمدة والقواعد والجدول وآليات اللعب التي ليست مهاماً؛ conflicts تعارضات مثبتة بين المصدرين.
@@ -5563,6 +5563,7 @@ async function handleWorkerFetch(request, env) {
           return jsonResponse({
             success: false,
             test: "Kingshot event details extraction",
+            analysisEngineVersion: ANALYSIS_ENGINE_VERSION,
             slug,
             eventName: getArabicEventName(slug),
             totalSources: fetched.sourceResults.length,
@@ -5614,6 +5615,7 @@ async function handleWorkerFetch(request, env) {
         return jsonResponse({
           success: true,
           test: "Kingshot event details extraction",
+          analysisEngineVersion: ANALYSIS_ENGINE_VERSION,
           slug,
           eventName: finalAnalysis.eventName || getArabicEventName(slug),
           totalSources: fetched.sourceResults.length,
