@@ -16,6 +16,7 @@ const EVENT_SOURCES = [
   "https://kingshotmastery.com/events",
   "https://kingshot.net/events",
   "https://kingshotwin.com/events/",
+  "https://www.kingshotcommand.com/events",
 ];
 
 const EVENT_NAME_ALIASES = {
