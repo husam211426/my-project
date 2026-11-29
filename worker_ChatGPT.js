@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.5-ranking-classification";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.6-eligibility-arabic-description";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1596,7 +1596,7 @@ function cleanAllianceBrawlRankingRewards(data) {
   const moved = [];
   const retained = [];
   const victoryCondition = /(?:alliance.{0,100}(?:at least|has|with)\s*\d+.{0,45}horns?.{0,100}win|win(?:s)? if.{0,100}\d+.{0,30}horns?|\d+ or more horns?|\d+ or more stars?.{0,100}(?:victory|claim(?:ed)? victory|win)|(?:victory|claim(?:ed)? victory|win).{0,100}\d+ or more stars?)/i;
-  const eligibilityCondition = /remain in the alliance.{0,120}(?:participat|eligible)|(?:participat|eligible).{0,120}remain in the alliance/i;
+  const eligibilityCondition = /remain in the alliance.{0,120}(?:participat|eligible)|(?:participat|eligible).{0,120}remain in the alliance|only\s+governors?.{0,180}(?:in the alliance|alliance).{0,140}(?:matchmaking|leaderboard|ranked)|governors?.{0,100}in the alliance at (?:the )?(?:start|moment).{0,140}(?:matchmaking|event).{0,140}(?:earn points|ranked|leaderboard)|(?:join|joined) later.{0,100}(?:not count|not be ranked|not eligible|cannot|can't)|late joins?.{0,100}(?:not count|not be ranked|not eligible)/i;
   for (const item of Array.isArray(data.rankingRewards) ? data.rankingRewards : []) {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     if (victoryCondition.test(evidence) || eligibilityCondition.test(evidence)) {
@@ -1605,7 +1605,9 @@ function cleanAllianceBrawlRankingRewards(data) {
       const stars = evidence.match(/(\d+)\s+or more stars?/i);
       let detail;
       if (isEligibility) {
-        detail = "تقتصر أهلية المشاركة على اللاعبين الذين يستوفون شرط البقاء في التحالف.";
+        detail = /leaderboard|ranked/i.test(evidence)
+          ? "يقتصر الظهور في لوحة الترتيب على الحكام الموجودين في التحالف عند بدء مرحلة المطابقة."
+          : "تُحتسب نقاط الحكام الموجودين في التحالف عند بدء المطابقة، ولا تُحتسب نقاط المنضمين بعد بدايتها.";
       } else if (horns) {
         const required = horns[1] || horns[2];
         detail = horns[3]
@@ -2397,6 +2399,28 @@ function extractDurationFromSources(sourceParts) {
   return null;
 }
 
+function translateAllianceBrawlGeneralNote(item) {
+  const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
+  if (/To take part in Alliance Brawl|must be a member of an alliance before matchmaking|Late joins will not count/i.test(evidence)) return "يشترط للمشاركة الانضمام إلى التحالف قبل بدء المطابقة، كما يجب أن يكون التحالف ضمن أفضل 20 تحالفاً من حيث القوة في المملكة. المنضمون بعد بدء المطابقة لا تُحتسب نقاطهم للتحالف.";
+  if (/Only Governors in the alliance at the moment the matchmaking phase starts/i.test(evidence)) return "يقتصر الظهور في لوحة الترتيب على الحكام الموجودين في التحالف عند بدء مرحلة المطابقة، التي تبدأ الساعة 23:00 بالتوقيت العالمي يوم الأحد.";
+  if (/Governors in the alliance at the start of the event matchmaking can earn points/i.test(evidence)) return "تُحتسب نقاط الحكام الموجودين في التحالف عند بدء مطابقة الفعالية فقط، ولا تُحتسب نقاط من ينضم إلى التحالف لاحقاً.";
+  if (/Participation: Alliances eligible.*compete by completing daily themed tasks/i.test(evidence)) return "تتنافس التحالفات المؤهلة عبر تنفيذ مهام يومية ذات موضوعات مختلفة، وتجمع النقاط لصالح تحالفها بهدف التفوق على التحالف المنافس.";
+  if (/Rewards are given on both a daily basis and at the end of the event as a ranking reward/i.test(evidence)) return "تُمنح المكافآت يومياً وعند انتهاء الفعالية وفق الترتيب، كما تتيح صناديق المراحل الفردية الحصول على موارد نادرة وأساسية وقسائم القافلة.";
+  if (/event begins right after the Kingdom of Power event/i.test(evidence)) return "تبدأ الفعالية بعد فعالية مملكة القوة في الممالك المؤهلة، وقد تتزامن مع فعالية إمبراطورية التاجر ومشروعات التسليح والضباط.";
+  if (/Each day focuses on specific gameplay activities that grant event points/i.test(evidence)) return "يركز كل يوم على أنشطة لعب محددة تمنح نقاط الفعالية، وقد تختلف طبيعة المهام بحسب عمر المملكة وتقدمها.";
+  if (/Daily chest personal points will not be cleared when leaving the alliance/i.test(evidence)) return "لا تُفقد النقاط الشخصية التي جُمعت لصندوق المكافآت اليومي عند مغادرة التحالف.";
+  if (/Six themed days over 6\.5 days, alliance against alliance/i.test(evidence)) return "تستمر الفعالية 6.5 أيام، وتتضمن ستة أيام من المهام الموضوعية بين تحالفين.";
+  if (/Your points count for your alliance and unlock daily progress rewards/i.test(evidence)) return "تُضاف نقاطك إلى رصيد تحالفك وتساهم في فتح مكافآت التقدم اليومية.";
+  return translateKnownTerms(item?.detail || "");
+}
+
+function sourcePartContainsEvidence(part, evidence) {
+  const normalizedEvidence = normalizeTextForComparison(evidence || "");
+  if (!normalizedEvidence) return false;
+  const sourceText = normalizeTextForComparison([part?.text || "", part?.structuredText || ""].join("\n"));
+  return Boolean(sourceText && sourceText.includes(normalizedEvidence));
+}
+
 function buildGroundedEventDescription(data, slug, sourceParts) {
   if (slug === "alliance-brawl") {
     const hasVerifiedScoring = (Array.isArray(data.pointRules) ? data.pointRules : [])
@@ -2467,7 +2491,7 @@ function buildGroundedEventDescription(data, slug, sourceParts) {
     .filter(item => {
       const evidence = normalizeTextForComparison(item.evidence || "");
       return evidence && (sourceParts || []).some(part =>
-        normalizeTextForComparison(part.text || "").includes(evidence)
+        sourcePartContainsEvidence(part, item.evidence)
       );
     })
     .map(item => String(item.detail || "").trim())
@@ -2734,7 +2758,9 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
 
   data.generalNotes = data.generalNotes.map(item => ({
     ...item,
-    detail: translateKnownTerms(item.detail),
+    detail: slug === "alliance-brawl"
+      ? translateAllianceBrawlGeneralNote(item)
+      : translateKnownTerms(item.detail),
   }));
   const notesByDetail = new Map();
   for (const item of data.generalNotes) {
@@ -3317,10 +3343,7 @@ function validateEventAnalysis(data, sourceParts) {
     ...(Number(data?._quality?.discardedModelMilestones || 0) > 0
       ? [`unverified_model_milestones_removed:${data._quality.discardedModelMilestones}`]
       : []),
-    ...(Number(data?._quality?.unsupportedItemsRemoved || 0) > 0 &&
-        !data?._governorDuelFactsRebuilt
-      ? [`unsupported_items_removed:${data._quality.unsupportedItemsRemoved}`]
-      : []),
+
     ...findUnmappedPointEvidence(data),
     ...findMissingMilestones(data, sourceParts),
     ...findMilestoneRewardWarnings(data, sourceParts),
@@ -3347,6 +3370,9 @@ function validateEventAnalysis(data, sourceParts) {
     missingFields,
     invalidItems,
     completenessWarnings,
+    qualityNotes: Number(data?._quality?.unsupportedItemsRemoved || 0) > 0
+      ? [`unsupported_items_removed:${data._quality.unsupportedItemsRemoved}`]
+      : [],
     expectedMilestones: expectedMilestones.length,
     extractedMilestones: (data.milestones || []).length,
     expectedTasks: expectedTasks.length,
