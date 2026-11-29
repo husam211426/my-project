@@ -1595,14 +1595,14 @@ function extractAllianceBrawlRankingRewards(sourceParts){
 function cleanAllianceBrawlRankingRewards(data) {
   const moved = [];
   const retained = [];
-  const victoryCondition = /(?:alliance.{0,100}(?:at least|has|with)\\s*\\d+.{0,45}horns?.{0,100}win|win(?:s)? if.{0,100}\\d+.{0,30}horns?|\\d+ or more horns?|\\d+ or more stars?.{0,100}(?:victory|claim(?:ed)? victory|win)|(?:victory|claim(?:ed)? victory|win).{0,100}\\d+ or more stars?)/i;
+  const victoryCondition = /(?:alliance.{0,100}(?:at least|has|with)\s*\d+.{0,45}horns?.{0,100}win|win(?:s)? if.{0,100}\d+.{0,30}horns?|\d+ or more horns?|\d+ or more stars?.{0,100}(?:victory|claim(?:ed)? victory|win)|(?:victory|claim(?:ed)? victory|win).{0,100}\d+ or more stars?)/i;
   const eligibilityCondition = /remain in the alliance.{0,120}(?:participat|eligible)|(?:participat|eligible).{0,120}remain in the alliance/i;
   for (const item of Array.isArray(data.rankingRewards) ? data.rankingRewards : []) {
-    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     if (victoryCondition.test(evidence) || eligibilityCondition.test(evidence)) {
       const isEligibility = eligibilityCondition.test(evidence);
-      const horns = evidence.match(/(\\d+)\\s+or more horns?|at least\\s+(\\d+)\\s+of the\\s+(\\d+)\\s+available horns?/i);
-      const stars = evidence.match(/(\\d+)\\s+or more stars?/i);
+      const horns = evidence.match(/(\d+)\s+or more horns?|at least\s+(\d+)\s+of the\s+(\d+)\s+available horns?/i);
+      const stars = evidence.match(/(\d+)\s+or more stars?/i);
       let detail;
       if (isEligibility) {
         detail = "تقتصر أهلية المشاركة على اللاعبين الذين يستوفون شرط البقاء في التحالف.";
