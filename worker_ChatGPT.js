@@ -2492,8 +2492,9 @@ function cleanAllianceBrawlSectionQuality(data) {
       /يستمر الحدث لمدة 7 أيام|تستمر الفعالية 7 أيام/i.test(detail);
     const unsupportedHornReward = /Join thousands of players who have mastered the Alliance Brawl/i.test(evidence) &&
       /قرون|أبواق|مكافآت/i.test(detail);
-    if (falseDuration || unsupportedHornReward) stats.generalNotesRemoved++;
-    return !falseDuration && !unsupportedHornReward;
+    const incompleteStarCondition = /If your alliance with 10 or more stars claimed victory/i.test(evidence);
+    if (falseDuration || unsupportedHornReward || incompleteStarCondition) stats.generalNotesRemoved++;
+    return !falseDuration && !unsupportedHornReward && !incompleteStarCondition;
   }).map(item => {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
@@ -2507,9 +2508,6 @@ function cleanAllianceBrawlSectionQuality(data) {
       detail = "مواجهة اليوم الأول (صعود المدينة): بوق واحد للتحالف الفائز.";
     } else if (/Stage II: Hero Development \\(2 Horns\\)/i.test(evidence)) {
       detail = "مواجهة اليوم الثاني (تطوير الأبطال): بوقان للتحالف الفائز.";
-    } else if (/If your alliance with 10 or more stars claimed victory/i.test(evidence)) {
-      stats.generalNotesRemoved++;
-      return false;
     } else if (/It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
       detail = "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس.";
     } else if (/The goal is to outscore the opposing alliance across each day and overall/i.test(evidence)) {
@@ -2591,7 +2589,7 @@ function buildGroundedEventDescription(data, slug, sourceParts) {
       ));
     const hasVerifiedOutcomeRewards = (Array.isArray(data.rewards) ? data.rewards : [])
       .concat(Array.isArray(data.rankingRewards) ? data.rankingRewards : [])
-      .some(item => /alliance ranking|star rating|victorious alliance|winning/i.test(String(item.evidence || "")));
+      .some(item => /alliance ranking|star rating|victorious alliance|winning|Top contributing players from both alliances receive bonus rewards|Additionally, all players will receive base rewards|Alliance rewards based on daily performance/i.test(String(item.evidence || "")));
     if (hasVerifiedScoring) {
       const sixThemedDays = (sourceParts || []).some(part =>
         sourcePartContainsEvidence(part, "Six themed days over 6.5 days, alliance against alliance")
