@@ -92,8 +92,8 @@ const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
 const VISION_AI_TIMEOUT_MS = 22000;
-const MAX_EVENT_ANALYSIS_TOKENS = 3000;
-const MAX_ANALYSIS_CHUNK_CHARS = 22000;
+const MAX_EVENT_ANALYSIS_TOKENS = 4000;
+const MAX_ANALYSIS_CHUNK_CHARS = 9000;
 
 const INFO_ARRAY_KEYS = [
   "tasks",
@@ -3071,40 +3071,11 @@ async function analyzeEvent(env, slug, successfulSources) {
         };
       }
 
-      // Malformed JSON is treated separately: the provider completed, but its
-      // output was unusable. Do not spend another full inference on the slower
-      // fallback; return a precise diagnostic and keep the source evidence intact.
-      if (/Invalid AI JSON|AI response is not valid JSON/i.test(primaryModelError)) {
-        chunkDiagnostics.push({
-          chunk: chunk.index + 1,
-          inputChars: chunk.inputChars,
-          model: AI_MODEL,
-          status: "invalid_json",
-          elapsedMs: Date.now() - chunkStartedAt,
-          error: primaryModelError,
-        });
-        return {
-          success: false,
-          imageVisionDiagnostics,
-          stage: "AI_INVALID_JSON",
-          primaryModelError,
-          fallbackModelError: null,
-          responseCharacters: 0,
-          chunkCount: chunks.length,
-          chunkDiagnostics,
-          modelAttempts,
-          totalInputChars: sourceParts.reduce((sum, part) => sum + String(part.structuredText || part.text || "").length, 0),
-          sourceStructure: sourceParts.map(part => ({
-            source: part.source,
-            headings: part.structuredContent?.headings?.length || 0,
-            tables: part.structuredContent?.tables?.length || 0,
-            images: part.structuredContent?.images?.length || 0,
-          })),
-          elapsedMs: Date.now() - startedAt,
-        };
-      }
-
-      // Fallback is reserved for immediate provider failures, not timeouts or malformed JSON.
+      // A malformed JSON response is a completed but unusable inference.
+      // Retry that chunk once with the independent fallback model; this keeps
+      // source evidence while avoiding a permanent failure from one bad JSON
+      // generation. Timed-out primary calls are still not duplicated.
+      // Fallback handles immediate provider errors and malformed JSON, but never a primary timeout.
       try {
         const result = await runAIWithModel(
           env,
@@ -3142,7 +3113,9 @@ async function analyzeEvent(env, slug, successfulSources) {
         return {
           success: false,
           imageVisionDiagnostics,
-          stage: "AI_ANALYSIS_FAILED",
+          stage: /Invalid AI JSON|AI response is not valid JSON/i.test(fallbackModelError)
+            ? "AI_INVALID_JSON"
+            : "AI_ANALYSIS_FAILED",
           primaryModelError,
           fallbackModelError,
           responseCharacters,
