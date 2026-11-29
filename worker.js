@@ -257,21 +257,15 @@ const KINGSHOTPRO_EVENT_SLUGS = {
 };
 
 function extractKingshotProEventCatalog(html,source){
- const out=[],seen=new Set(),headingRe=/<h([2-4])\b[^>]*>([\s\S]*?)<[/]h\1>/gi,headings=[];
+ const out=[],seen=new Set(),sectionRe=/<h([2-4])\b[^>]*>([\s\S]*?)<\/h\1>([\s\S]*?)(?=<h[2-4]\b|$)/gi;
  let match;
- while((match=headingRe.exec(String(html||"")))!==null){
-  headings.push({title:htmlToText(match[2]).replace(/^[^\p{L}\p{N}]+/u,"").trim(),end:headingRe.lastIndex});
- }
- for(let i=0;i<headings.length;i++){
-  const heading=headings[i],name=heading.title;
+ while((match=sectionRe.exec(String(html||"")))!==null){
+  const name=htmlToText(match[2]).replace(/^[^\p{L}\p{N}]+/u,"").trim();
   const key=normalizeTextForComparison(name).replace(/[^a-z0-9]+/g," ").trim();
   const slug=KINGSHOTPRO_EVENT_SLUGS[key];
   if(!slug)continue;
-  const nextIndex=i+1<headings.length?headings[i+1].end:0;
-  const nextStart=i+1<headings.length?String(html||"").lastIndexOf("<h",nextIndex):String(html||"").length;
-  const section=String(html||"").slice(heading.end,nextStart>heading.end?nextStart:String(html||"").length);
   const linkRe=/<a\b([^>]*)>/gi;let link,guideUrl="";
-  while((link=linkRe.exec(section))!==null){
+  while((link=linkRe.exec(match[3]))!==null){
    const href=(link[1]||"").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
    if(!href)continue;
    try{
