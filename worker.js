@@ -3648,7 +3648,7 @@ const EVENT_ENGLISH_ALIASES = {
   "kvk": ["KvK", "SvS", "Kingdom vs Kingdom", "Kingdom of Power"],
   "kingdom-of-power-duel-of-the-elites": ["Duel of the Elites"],
   "strongest-governor": ["Hall of Governors"],
-  "all-out": ["All-Out Kill Event", "KE"],
+  "all-out": ["All Out Event", "All-Out Kill Event", "Kill Event", "KE (Kill Event)", "KE"],
   "defeat-nearby-beasts": ["Nearby Beasts", "Hunt Beasts"],
   "viking-vengeance": ["Vikings"],
 };
