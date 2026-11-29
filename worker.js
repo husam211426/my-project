@@ -3928,33 +3928,45 @@ export default {
             item.slug === String(data.slug || "") &&
             item.name === String(data.englishName || "")
         );
-        const databaseVerifiedEvent = databaseCandidates.find(
+        const databaseCandidate = databaseCandidates.find(
           item =>
             item.slug === String(data.slug || "") &&
             item.name === String(data.englishName || "")
         );
-        const verifiedEvent = liveVerifiedEvent || databaseVerifiedEvent;
+        const matchedEvent = liveVerifiedEvent || databaseCandidate;
+        const trustedDatabaseEvent = Boolean(
+          databaseCandidate &&
+          databaseCandidate.verified === true &&
+          databaseCandidate.status === "verified"
+        );
 
         const confidenceOk =
           data.matchStatus === "possible_match" &&
-          Boolean(verifiedEvent);
+          Boolean(matchedEvent);
+        const sourceVerified = Boolean(liveVerifiedEvent || trustedDatabaseEvent);
 
         return jsonResponse({
           success: true,
-          verifiedBySources: confidenceOk,
+          verifiedBySources: confidenceOk && sourceVerified,
           needsUserConfirmation: true,
-          recognitionMethod: "llama_candidate_match_and_live_catalog",
+          recognitionMethod: "llama_candidate_match_and_catalog",
           inputArabicName: eventName,
           possibleArabicName: String(data.possibleArabicName || ""),
-          englishName: confidenceOk ? verifiedEvent.name : "",
-          slug: confidenceOk ? verifiedEvent.slug : "",
+          englishName: confidenceOk ? matchedEvent.name : "",
+          slug: confidenceOk ? matchedEvent.slug : "",
           aliases: Array.isArray(data.aliases)
             ? data.aliases.map(String)
             : [],
           matchStatus: confidenceOk ? "possible_match" : "unknown",
-          confidence: confidenceOk ? "medium" : "low",
-          reason: String(data.reason || ""),
-          eventUrl: confidenceOk ? (verifiedEvent.url || null) : null,
+          confidence: confidenceOk && sourceVerified ? "medium" : "low",
+          reason: String(data.reason || "") + (
+            confidenceOk && !sourceVerified
+              ? " ملاحظة: تم التعرف على الاسم من سجل قاعدة البيانات، لكن سجل الفعالية لم يجتز التحقق من المصادر بعد."
+              : ""
+          ),
+          databaseStatus: databaseCandidate?.status || null,
+          databaseVerified: databaseCandidate?.verified || false,
+          eventUrl: confidenceOk ? (matchedEvent.url || null) : null,
           sources: catalog.sourceResults
             .filter(item => item.success)
             .map(item => item.source),
