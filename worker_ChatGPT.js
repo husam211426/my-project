@@ -1523,7 +1523,7 @@ const targets=day.day===6?[100,37500,75000,125000,187500]:[100,25000,50000,87500
 if(!targets.includes(points)||!/[×xX]/.test(rewardText))continue;
 const evidence=String(row[0]).trim()+" | "+rewardText;
 const key=day.day+":"+points;
-if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:String(day.day),dayName:day.name,evidence,source});
+if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:String(day.day),dayNumber:day.day,dayName:day.name,evidence,source});
 }
 }
 continue;
@@ -1773,17 +1773,17 @@ function extractRewardsFromMilestoneEvidence(evidence) {
 }
 
 function buildMilestoneDetail(milestone){
-const label=milestone.type?(/^[1-6]$/.test(String(milestone.type))?` (اليوم ${milestone.type} — ${milestone.dayName||""})`:` (نوع التسليح ${milestone.type})`):"";
+const label=Number.isInteger(milestone.dayNumber)
+?` (اليوم ${milestone.dayNumber} — ${milestone.dayName||""})`
+:milestone.type?` (نوع التسليح ${milestone.type})`:"";
 return `المرحلة ${milestone.number}${label}: الهدف ${milestone.points.toLocaleString("en-US")} نقطة`;
 }
 
 function buildMilestoneRewardDetail(milestone) {
   const rewards = extractRewardsFromMilestoneEvidence(milestone.evidence);
-  const typeLabel = milestone.type
-    ? (/^[1-6]$/.test(String(milestone.type))
-      ? ` (اليوم ${milestone.type} — ${milestone.dayName || ""})`
-      : ` (نوع التسليح ${milestone.type})`)
-    : "";
+  const typeLabel = Number.isInteger(milestone.dayNumber)
+    ? ` (اليوم ${milestone.dayNumber} — ${milestone.dayName || ""})`
+    : milestone.type ? ` (نوع التسليح ${milestone.type})` : "";
   if (!rewards.length) {
     return `المرحلة ${milestone.number}${typeLabel}: تعذر استخراج تفاصيل المكافآت من دليل المصدر`;
   }
