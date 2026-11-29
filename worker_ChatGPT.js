@@ -1778,18 +1778,16 @@ return `المرحلة ${milestone.number}${label}: الهدف ${milestone.point
 }
 
 function buildMilestoneRewardDetail(milestone) {
-  const rewards = extractRewardsFromMilestoneEvidence(
-    milestone.evidence
-  );
-
+  const rewards = extractRewardsFromMilestoneEvidence(milestone.evidence);
+  const typeLabel = milestone.type
+    ? (/^[1-6]$/.test(String(milestone.type))
+      ? ` (اليوم ${milestone.type} — ${milestone.dayName || ""})`
+      : ` (نوع التسليح ${milestone.type})`)
+    : "";
   if (!rewards.length) {
-    return `المرحلة ${milestone.number}: تعذر استخراج تفاصيل المكافآت من دليل المصدر`;
+    return `المرحلة ${milestone.number}${typeLabel}: تعذر استخراج تفاصيل المكافآت من دليل المصدر`;
   }
-
-  const typeLabel = milestone.type ? ` (نوع التسليح ${milestone.type})` : "";
-  return `المرحلة ${milestone.number}${typeLabel}: ${rewards
-    .map(item => item.formatted)
-    .join("، ")}`;
+  return `المرحلة ${milestone.number}${typeLabel}: ${rewards.map(item => item.formatted).join("، ")}`;
 }
 
 /* إعادة بناء المراحل والمكافآت من المصدر بدلاً من نص النموذج */
