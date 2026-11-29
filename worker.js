@@ -3115,9 +3115,9 @@ async function callKingshotCommandMcp(payload) {
     } catch {
       // Streamable HTTP may return a Server-Sent Events stream instead of JSON.
       const messages = raw
-        .split(/\\r?\\n/)
-        .filter(line => /^data\\s*:/i.test(line))
-        .map(line => line.replace(/^data\\s*:/i, "").trim())
+        .split(/\r?\n/)
+        .filter(line => /^data\s*:/i.test(line))
+        .map(line => line.replace(/^data\s*:/i, "").trim())
         .filter(Boolean)
         .map(line => {
           try { return JSON.parse(line); } catch { return null; }
