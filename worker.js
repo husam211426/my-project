@@ -3425,6 +3425,7 @@ export default {
           "/db-status",
           "/db-counts",
           "POST /sync-events (requires SYNC_SECRET)",
+          "POST /backfill-events (requires SYNC_SECRET; body: {batchSize: 1..3})",
           "/test-ai",
           "/test-llama",
           "/recognize-event",
@@ -3789,6 +3790,164 @@ export default {
         return jsonResponse({
           success: false,
           operation: "event_catalog_sync",
+          error: String(error),
+          elapsedMs: Date.now() - startedAt,
+        }, 502);
+      }
+    }
+
+    if (request.method === "POST" && url.pathname === "/backfill-events") {
+      const suppliedSecret = request.headers.get("Authorization") || "";
+      if (!env.SYNC_SECRET || suppliedSecret !== `Bearer ${env.SYNC_SECRET}`) {
+        return jsonResponse({ success: false, error: "Unauthorized" }, 401);
+      }
+      if (!env.KSHOT_DB) {
+        return jsonResponse({ success: false, error: "D1 binding KSHOT_DB is unavailable." }, 500);
+      }
+
+      const startedAt = Date.now();
+      let requestedBatchSize = 2;
+      try {
+        const body = await request.json().catch(() => ({}));
+        const parsed = Number(body?.batchSize);
+        if (Number.isFinite(parsed) && parsed > 0) requestedBatchSize = Math.floor(parsed);
+      } catch {}
+      const batchSize = Math.max(1, Math.min(3, requestedBatchSize));
+
+      try {
+        // Refresh the live catalog first so newly discovered events enter the queue immediately.
+        const catalogResponse = await fetch(new URL("/sync-events", request.url), {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${env.SYNC_SECRET}` },
+        });
+        const catalogResult = await catalogResponse.json().catch(() => null);
+        if (!catalogResponse.ok || !catalogResult?.success) {
+          return jsonResponse({
+            success: false,
+            stage: "CATALOG_SYNC",
+            error: catalogResult?.error || `Catalog sync failed: HTTP ${catalogResponse.status}`,
+            catalogResult,
+            elapsedMs: Date.now() - startedAt,
+          }, 502);
+        }
+
+        // Recover abandoned work from interrupted manual backfill calls.
+        await env.KSHOT_DB.prepare(
+          `UPDATE event_sync_queue
+           SET status = 'pending',
+               last_error = COALESCE(last_error, 'Recovered after interrupted backfill request'),
+               updated_at = CURRENT_TIMESTAMP
+           WHERE status = 'processing'
+             AND last_attempt_at < datetime('now', '-20 minutes')`
+        ).run();
+
+        const processedEvents = [];
+        let attempted = 0;
+
+        while (attempted < batchSize) {
+          const task = await env.KSHOT_DB.prepare(
+            `SELECT q.event_slug
+             FROM event_sync_queue q
+             LEFT JOIN event_details d ON d.event_slug = q.event_slug
+             WHERE q.status IN ('pending', 'retry')
+               AND (q.next_attempt_at IS NULL OR q.next_attempt_at <= CURRENT_TIMESTAMP)
+             ORDER BY q.priority ASC, q.created_at ASC
+             LIMIT 1`
+          ).first();
+
+          if (!task?.event_slug) break;
+          const slug = String(task.event_slug);
+
+          const claim = await env.KSHOT_DB.prepare(
+            `UPDATE event_sync_queue
+             SET status = 'processing',
+                 attempts = attempts + 1,
+                 last_attempt_at = CURRENT_TIMESTAMP,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE event_slug = ?
+               AND status IN ('pending', 'retry')`
+          ).bind(slug).run();
+
+          if (!claim.meta?.changes) continue;
+
+          attempted++;
+          try {
+            const detailResponse = await fetch(
+              new URL(`/extract-event-details?slug=${encodeURIComponent(slug)}`, request.url),
+              { headers: { "Authorization": `Bearer ${env.SYNC_SECRET}` } }
+            );
+            const detailResult = await detailResponse.json().catch(() => null);
+            const saved = Boolean(detailResponse.ok && detailResult?.success && detailResult?.databaseSave?.saved);
+
+            if (saved) {
+              processedEvents.push({
+                slug,
+                success: true,
+                complete: Boolean(detailResult?.validation?.complete),
+                sourceCount: Number(detailResult?.databaseSave?.sourceCount || 0),
+              });
+            } else {
+              const failure = String(
+                detailResult?.analysisError ||
+                detailResult?.databaseSaveError ||
+                detailResult?.error ||
+                `HTTP ${detailResponse.status}`
+              ).slice(0, 1000);
+              await env.KSHOT_DB.prepare(
+                `UPDATE event_sync_queue
+                 SET status = 'pending',
+                     last_error = ?,
+                     next_attempt_at = datetime('now', '+1 day'),
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE event_slug = ?`
+              ).bind(failure, slug).run();
+              processedEvents.push({ slug, success: false, error: failure });
+            }
+          } catch (error) {
+            const failure = String(error).slice(0, 1000);
+            await env.KSHOT_DB.prepare(
+              `UPDATE event_sync_queue
+               SET status = 'pending',
+                   last_error = ?,
+                   next_attempt_at = datetime('now', '+1 day'),
+                   updated_at = CURRENT_TIMESTAMP
+               WHERE event_slug = ?`
+            ).bind(failure, slug).run();
+            processedEvents.push({ slug, success: false, error: failure });
+          }
+        }
+
+        const pending = await env.KSHOT_DB.prepare(
+          `SELECT COUNT(*) AS total FROM event_sync_queue
+           WHERE status IN ('pending', 'retry', 'processing')`
+        ).first();
+        const needsReview = await env.KSHOT_DB.prepare(
+          "SELECT COUNT(*) AS total FROM event_sync_queue WHERE status = 'needs_review'"
+        ).first();
+        const counts = await getD1RecordCounts(env);
+
+        return jsonResponse({
+          success: true,
+          operation: "initial_event_backfill",
+          catalog: {
+            eventsFound: catalogResult.eventsFound,
+            eventsUpdated: catalogResult.eventsUpdated,
+          },
+          batchSize,
+          attempted,
+          processedEvents,
+          remainingTasks: Number(pending?.total || 0),
+          needsReview: Number(needsReview?.total || 0),
+          counts,
+          nextStep: Number(pending?.total || 0) > 0
+            ? "Call POST /backfill-events again to continue the initial fill."
+            : "No pending analysis tasks remain. Review events marked needs_review.",
+          elapsedMs: Date.now() - startedAt,
+        });
+      } catch (error) {
+        return jsonResponse({
+          success: false,
+          operation: "initial_event_backfill",
           error: String(error),
           elapsedMs: Date.now() - startedAt,
         }, 502);
