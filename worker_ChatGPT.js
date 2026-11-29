@@ -3645,11 +3645,25 @@ async function fetchEventSources(slug, env = null) {
   const eventRow = env?.KSHOT_DB
     ? await env.KSHOT_DB.prepare("SELECT english_name FROM events WHERE slug = ?").bind(slug).first().catch(() => null)
     : null;
-  if (eventRow?.english_name || slug) {
+  if ((eventRow?.english_name || slug) && sourceResults.length <= 8) {
     sourceResults.push(await fetchKingshotCommandEventSource(
       getSafeEnglishEventName(slug, eventRow?.english_name || ""),
       slug
     ));
+  } else if (eventRow?.english_name || slug) {
+    // Keep high-coverage events below the Workers subrequest ceiling.
+    // The primary event pages and official FAQ pages take priority over the
+    // optional multi-call MCP handshake when many pages were discovered.
+    sourceResults.push({
+      source: KINGSHOTCOMMAND_MCP_URL,
+      success: false,
+      deferred: true,
+      status: 0,
+      title: "KingshotCommand event database",
+      extractedText: "",
+      elapsedMs: 0,
+      error: "Deferred to protect the per-invocation subrequest budget after fetching " + sourceResults.length + " event pages.",
+    });
   }
   const normalizedSlug = String(slug || "").toLowerCase();
   if (
