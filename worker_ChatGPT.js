@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.1-structured-table-milestones";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.2-compact-analysis-ranking-recovery";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1547,8 +1547,25 @@ if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:S
 return [...found.values()].sort((a,b)=>Number(a.type)-Number(b.type)||a.number-b.number);
 }
 function extractAllianceBrawlRankingRewards(sourceParts){
-const out=[],pattern=/With at least 300,000 Personal Points, in an alliance that reached 20,000,000 Alliance Points, the alliance[’']s top 50 get ranking rewards, larger for a winning alliance and a higher Star Rating\./i;
-for(const part of sourceParts||[]){const m=String(part.structuredText||part.text||"").match(pattern);if(m)out.push({detail:"تُمنح مكافآت الترتيب لأفضل 50 لاعباً داخل التحالف عند تحقيق 300,000 نقطة شخصية على الأقل و20,000,000 نقطة للتحالف، وتزداد المكافآت للتحالف الفائز ومع ارتفاع تقييم النجوم.",evidence:m[0],source:part.source});}
+const out=[];
+const patterns=[
+  /(?:with|when|if)\\s+at\\s+least\\s+300,000\\s+personal\\s+points[\\s\\S]{0,260}?20,000,000\\s+alliance\\s+points[\\s\\S]{0,220}?(?:top\\s+50|50\\s+top)[\\s\\S]{0,180}?ranking\\s+rewards[\\s\\S]{0,220}?(?:winning\\s+alliance|star\\s+rating)[^.!?]{0,100}[.!?]?/i,
+  /(?:top\\s+50|50\\s+top)[^.!?]{0,180}?(?:ranking\\s+rewards|rank\\s+rewards)[^.!?]{0,180}?(?:winning\\s+alliance|star\\s+rating)[^.!?]{0,100}[.!?]?/i
+];
+for(const part of sourceParts||[]){
+  const raw=String(part.structuredText||part.text||"").replace(/\\s+/g," ");
+  for(const pattern of patterns){
+    const match=raw.match(pattern);
+    if(!match)continue;
+    const evidence=match[0].trim().slice(0,500);
+    out.push({
+      detail:"تُمنح مكافآت الترتيب لأفضل 50 لاعباً وفق شروط النقاط الشخصية ونقاط التحالف، وتزداد المكافآت للتحالف الفائز ومع ارتفاع تقييم النجوم.",
+      evidence,
+      source:part.source
+    });
+    break;
+  }
+}
 return deduplicateInfoItems(out);
 }
 
@@ -3286,7 +3303,7 @@ function buildEventPrompts(slug, sourceParts) {
     .join("\n\n--- SOURCE BREAK ---\n\n")
     .substring(0, MAX_AI_INPUT);
 
-  const system = `استخرج معلومات فعالية Kingshot من المصادر المرفقة فقط. أعد كائن JSON صحيحاً فقط، بلا Markdown أو نص خارجه.
+  let system = `استخرج معلومات فعالية Kingshot من المصادر المرفقة فقط. أعد كائن JSON صحيحاً فقط، بلا Markdown أو نص خارجه.
 في eventName استخدم الاسم العربي الوارد في سطر Arabic event name كما هو، ولا تكتب الاسم الإنجليزي. يجب أن يكون الوصف وكل detail باللغة العربية، مع إبقاء الأرقام والمصطلحات والأسماء الرسمية دقيقة.
 كل عنصر معلومة يجب أن يكون {"detail":"...","evidence":"...","source":"..."}.
 - detail: عربي واضح ومحدد، بحد أقصى 180 حرفاً. تجنب العناوين العامة مثل "النقاط" و"المكافآت" و"النصائح" و"العب اللعبة".
@@ -3301,6 +3318,21 @@ function buildEventPrompts(slug, sourceParts) {
 لا تكرر المعلومة في أكثر من قسم. لا تضع آليات اللعب أو الحدود اليومية في tasks. لا تضع eventGeneral؛ سيُبنى تلقائياً. لا تضع missingInformation.
 أعد المفاتيح التالية كلها، وكل قيمة مصفوفة تكون [] عند عدم وجود دليل:
 {"eventName":"","description":null,"duration":null,"tasks":[],"pointRules":[],"milestones":[],"milestoneRewards":[],"rankingRewards":[],"staminaInformation":[],"tips":[],"strategies":[],"rewards":[],"conflicts":[],"generalNotes":[]}`;
+
+  if (slug === "alliance-brawl") {
+    system += `
+تعليمات خاصة لتقليل طول الاستجابة ومنع انقطاع JSON:
+- يستخرج Worker آلياً جميع pointRules ومراحل milestones ومكافآت milestoneRewards من الجداول الأصلية؛ لذلك أعد هذه المصفوفات فارغة تماماً، وكذلك tasks وrewards.
+- لا تعِد كتابة قواعد النقاط أو صفوف المراحل أو محتويات صناديق المكافآت في أي قسم آخر.
+- rankingRewards: أخرج فقط القواعد الصريحة الخاصة بأهلية مكافآت الترتيب أو ترتيب أفضل اللاعبين، بحد أقصى عنصرين، مع اقتباس قصير حرفي ورابط المصدر. لا تستنتج تفاصيل مكافآت غير مذكورة.
+- generalNotes: أهم 5 قواعد أو آليات لعب فقط، كل عنصر جملة واحدة قصيرة، مع اقتباس مباشر.
+- staminaInformation: لا تخرج إلا معلومات صريحة عن الطاقة، وبحد أقصى عنصرين.
+- tips وstrategies: لا تخرج إلا نصائح عملية صريحة من المصدر، وبحد أقصى عنصرين لكل قسم؛ وإلا اتركها فارغة.
+- conflicts: أخرج تعارضاً موثقاً فقط، وبحد أقصى عنصر واحد.
+- اجعل description وduration بقيمة null؛ سيبني Worker الوصف ويستخرج المدة من المصدر آلياً.
+- لا تكرر أي معلومة بين الأقسام. يجب أن يكون JSON قصيراً ومغلقاً بالكامل مع جميع المفاتيح المطلوبة.
+`;
+  }
 
   const user = `EVENT SLUG: ${slug}\nArabic event name: ${getArabicEventName(slug)}\n\nحلل النصوص التالية، والتزم بالاقتباسات الحرفية وروابطها.\n\n${sourceText}`;
 
