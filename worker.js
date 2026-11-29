@@ -423,6 +423,14 @@ function extractPageTitle(html) {
   return match ? decodeHtmlEntities(match[1]).trim() : "";
 }
 
+async function hashTextSha256(value) {
+  const bytes = new TextEncoder().encode(String(value || ""));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map(value => value.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 async function fetchEventPage(source, slug) {
   const pageUrl = new URL(
     `/events/${encodeURIComponent(slug)}/`,
@@ -448,10 +456,12 @@ async function fetchEventPage(source, slug) {
 
     const html = await response.text();
     const extractedText = htmlToText(html);
+    const contentHash = await hashTextSha256(extractedText);
     const structuredContent = extractStructuredContent(html, response.url || pageUrl);
 
     return {
       source: response.url || pageUrl,
+      contentHash,
       success: true,
       status: response.status,
       title: extractPageTitle(html),
@@ -3067,6 +3077,7 @@ async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisMo
     ).bind(slug, sourceName, sourceUrl, Number(source.status) || null, JSON.stringify({
       title: source.title || "",
       textLength: source.textLength || String(source.extractedText || "").length,
+      contentHash: source.contentHash || null,
       headings: source.structuredContent?.headings?.length || 0,
       tables: source.structuredContent?.tables?.length || 0,
       images: source.structuredContent?.images?.length || 0,
@@ -3081,6 +3092,92 @@ async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisMo
   ).bind(validation?.complete ? "completed" : "needs_review", slug).run();
 
   return { saved: true, slug, contentHash, sourceCount: (successfulSources || []).length };
+}
+
+async function checkEventSourceChanges(env, slug) {
+  if (!env.KSHOT_DB) throw new Error("D1 binding KSHOT_DB is unavailable.");
+  const fetched = await fetchEventSources(slug);
+  if (!fetched.success) {
+    return { success: false, slug, changed: false, error: "No event source could be fetched." };
+  }
+
+  let changed = false;
+  let compared = 0;
+  let initialized = 0;
+
+  for (const source of fetched.successfulSources) {
+    const sourceName = String(source.source || "");
+    let sourceUrl = sourceName;
+    try {
+      sourceUrl = new URL(`/events/${encodeURIComponent(slug)}/`, new URL(sourceName).origin).href;
+    } catch {}
+
+    const existing = await env.KSHOT_DB.prepare(
+      "SELECT evidence_json FROM event_sources WHERE event_slug = ? AND source_url = ?"
+    ).bind(slug, sourceUrl).first();
+
+    let evidence = {};
+    try {
+      evidence = JSON.parse(existing?.evidence_json || "{}");
+    } catch {}
+
+    const oldHash = String(evidence.contentHash || "");
+    const newHash = String(source.contentHash || "");
+    if (!newHash) continue;
+
+    if (oldHash && oldHash !== newHash) changed = true;
+    if (!oldHash) initialized++;
+
+    const updatedEvidence = {
+      ...evidence,
+      title: source.title || evidence.title || "",
+      textLength: source.textLength || String(source.extractedText || "").length,
+      contentHash: newHash,
+      headings: source.structuredContent?.headings?.length || 0,
+      tables: source.structuredContent?.tables?.length || 0,
+      images: source.structuredContent?.images?.length || 0,
+      lastContentCheck: new Date().toISOString(),
+    };
+
+    await env.KSHOT_DB.prepare(
+      `INSERT INTO event_sources
+         (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
+       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(event_slug, source_url) DO UPDATE SET
+         source_name = excluded.source_name,
+         http_status = excluded.http_status,
+         evidence_json = excluded.evidence_json,
+         last_checked_at = CURRENT_TIMESTAMP`
+    ).bind(
+      slug,
+      sourceName || "Kingshot source",
+      sourceUrl,
+      Number(source.status) || 200,
+      JSON.stringify(updatedEvidence)
+    ).run();
+
+    compared++;
+  }
+
+  if (changed) {
+    await env.KSHOT_DB.prepare(
+      `INSERT INTO event_sync_queue
+         (event_slug, task_type, status, priority, created_at, updated_at)
+       VALUES (?, 'refresh_analysis', 'pending', 10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       ON CONFLICT(event_slug) DO UPDATE SET
+         task_type = 'refresh_analysis',
+         status = CASE
+           WHEN event_sync_queue.status = 'processing' THEN 'processing'
+           ELSE 'pending'
+         END,
+         priority = 10,
+         next_attempt_at = NULL,
+         last_error = NULL,
+         updated_at = CURRENT_TIMESTAMP`
+    ).bind(slug).run();
+  }
+
+  return { success: true, slug, changed, comparedSources: compared, initializedHashes: initialized };
 }
 
 async function getD1RecordCounts(env) {
@@ -3133,6 +3230,35 @@ export default {
        WHERE status = 'processing'
          AND last_attempt_at < datetime('now', '-1 day')`
     ).run();
+
+    // Rotate through previously analyzed events and compare compact source hashes.
+    const checkTask = await env.KSHOT_DB.prepare(
+      `SELECT e.slug
+       FROM events e
+       INNER JOIN event_details d ON d.event_slug = e.slug
+       LEFT JOIN event_sources s ON s.event_slug = e.slug
+       GROUP BY e.slug
+       ORDER BY MIN(COALESCE(s.last_checked_at, '1970-01-01 00:00:00')) ASC, e.slug ASC
+       LIMIT 1`
+    ).first();
+
+    if (checkTask?.slug) {
+      try {
+        const checkResponse = await fetch(
+          `${workerBaseUrl}/internal/check-event-sources`,
+          {
+            method: "POST",
+            headers: authHeaders,
+            body: JSON.stringify({ slug: String(checkTask.slug) }),
+          }
+        );
+        if (!checkResponse.ok) {
+          console.log("Daily source check failed:", checkTask.slug, checkResponse.status);
+        }
+      } catch (error) {
+        console.log("Daily source check error:", checkTask.slug, String(error));
+      }
+    }
 
     let processed = 0;
     while (processed < DAILY_ANALYSIS_LIMIT) {
@@ -3589,6 +3715,26 @@ export default {
       });
     }
 
+
+    if (request.method === "POST" && url.pathname === "/internal/check-event-sources") {
+      const suppliedSecret = request.headers.get("Authorization") || "";
+      if (!env.SYNC_SECRET || suppliedSecret !== `Bearer ${env.SYNC_SECRET}`) {
+        return jsonResponse({ success: false, error: "Unauthorized" }, 401);
+      }
+      if (!env.KSHOT_DB) {
+        return jsonResponse({ success: false, error: "D1 binding KSHOT_DB is unavailable." }, 500);
+      }
+      try {
+        const body = await request.json();
+        const slug = String(body?.slug || "").trim().toLowerCase();
+        if (!validateSlug(slug)) {
+          return jsonResponse({ success: false, error: "Invalid event slug." }, 400);
+        }
+        return jsonResponse(await checkEventSourceChanges(env, slug));
+      } catch (error) {
+        return jsonResponse({ success: false, error: String(error) }, 502);
+      }
+    }
 
     if (request.method === "POST" && url.pathname === "/sync-events") {
       const suppliedSecret = request.headers.get("Authorization") || "";
