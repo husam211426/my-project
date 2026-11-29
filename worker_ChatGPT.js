@@ -5222,6 +5222,16 @@ async function handleWorkerFetch(request, env) {
                 complete: Boolean(detailResult?.validation?.complete),
                 sourceCount: Number(detailResult?.databaseSave?.sourceCount || 0),
               });
+              if (detailResult?.databaseSave?.validationComplete !== true) {
+                await env.KSHOT_DB.prepare(
+                  `UPDATE event_sync_queue
+                   SET status = 'needs_review',
+                       last_error = 'تم حفظ تحليل جزئي مسترد من JSON؛ يلزم التحقق اليدوي.',
+                       next_attempt_at = NULL,
+                       updated_at = CURRENT_TIMESTAMP
+                   WHERE event_slug = ?`
+                ).bind(slug).run();
+              }
             } else {
               const failure = String(
                 detailResult?.analysisError ||
@@ -5788,6 +5798,15 @@ export default {
             `UPDATE event_sync_queue
              SET status = CASE WHEN status = 'processing' THEN 'completed' ELSE status END,
                  last_error = NULL,
+                 next_attempt_at = NULL,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE event_slug = ?`
+          ).bind(slug).run();
+        } else if (detailResult?.success && detailResult?.databaseSave?.saved) {
+          await env.KSHOT_DB.prepare(
+            `UPDATE event_sync_queue
+             SET status = 'needs_review',
+                 last_error = 'Saved partial AI analysis; manual review required.',
                  next_attempt_at = NULL,
                  updated_at = CURRENT_TIMESTAMP
              WHERE event_slug = ?`
