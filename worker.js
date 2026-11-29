@@ -3424,12 +3424,12 @@ function getSafeEnglishEventName(eventSlug, storedName = "") {
     "strongest-governor": "Strongest Governor",
   };
   if (knownNames[slug]) return knownNames[slug];
-  const candidate = String(storedName || "").replace(/\\s+/g, " ").trim();
+  const candidate = String(storedName || "").replace(/\s+/g, " ").trim();
   if (
     candidate &&
     candidate.length <= 80 &&
-    !/[\\r\\n]/.test(String(storedName || "")) &&
-    !/\\b(event events|event guide)\\b/i.test(candidate)
+    !/[\r\n]/.test(String(storedName || "")) &&
+    !/\b(event events|event guide)\b/i.test(candidate)
   ) return candidate;
   return nameFromSlug(slug);
 }
