@@ -3420,6 +3420,9 @@ async function checkEventSourceChanges(env, slug) {
     if (!newHash) continue;
 
     if (oldHash && oldHash !== newHash) changed = true;
+    const oldSourceDate = String(evidence.sourceDate || "");
+    const newSourceDate = String(source.sourceDate || "");
+    if (oldSourceDate && newSourceDate && oldSourceDate !== newSourceDate) changed = true;
     if (!oldHash) initialized++;
 
     const updatedEvidence = {
@@ -3606,7 +3609,7 @@ export default {
     ).run();
 
     // Rotate through previously analyzed events and compare compact source hashes.
-    const checkTasks=await env.KSHOT_DB.prepare(`SELECT e.slug FROM events e INNER JOIN event_details d ON d.event_slug=e.slug LEFT JOIN event_sources s ON s.event_slug=e.slug GROUP BY e.slug ORDER BY MIN(COALESCE(s.last_checked_at,'1970-01-01 00:00:00')) ASC,e.slug ASC LIMIT ${DAILY_SOURCE_CHECK_LIMIT}`).all();
+    const checkTasks=await env.KSHOT_DB.prepare(`SELECT e.slug FROM events e INNER JOIN event_details d ON d.event_slug=e.slug LEFT JOIN event_sources s ON s.event_slug=e.slug GROUP BY e.slug ORDER BY MAX(COALESCE(s.last_checked_at,'1970-01-01 00:00:00')) ASC,e.slug ASC LIMIT ${DAILY_SOURCE_CHECK_LIMIT}`).all();
     let sourceChecks=0;
     for(const checkTask of (checkTasks.results||[])){
       try{const r=await fetch(`${workerBaseUrl}/internal/check-event-sources`,{method:"POST",headers:authHeaders,body:JSON.stringify({slug:String(checkTask.slug)})});
@@ -3651,9 +3654,9 @@ export default {
           ).slice(0, 1000);
           await env.KSHOT_DB.prepare(
             `UPDATE event_sync_queue
-             SET status = 'pending',
+             SET status = CASE WHEN attempts >= 3 THEN 'needs_review' ELSE 'retry' END,
                  last_error = ?,
-                 next_attempt_at = datetime('now', '+1 day'),
+                 next_attempt_at = CASE WHEN attempts >= 3 THEN NULL ELSE datetime('now', '+1 day') END,
                  updated_at = CURRENT_TIMESTAMP
              WHERE event_slug = ?`
           ).bind(failure, slug).run();
@@ -3670,9 +3673,9 @@ export default {
       } catch (error) {
         await env.KSHOT_DB.prepare(
           `UPDATE event_sync_queue
-           SET status = 'pending',
+           SET status = CASE WHEN attempts >= 3 THEN 'needs_review' ELSE 'retry' END,
                last_error = ?,
-               next_attempt_at = datetime('now', '+1 day'),
+               next_attempt_at = CASE WHEN attempts >= 3 THEN NULL ELSE datetime('now', '+1 day') END,
                updated_at = CURRENT_TIMESTAMP
            WHERE event_slug = ?`
         ).bind(String(error).slice(0, 1000), slug).run();
