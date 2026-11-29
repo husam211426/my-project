@@ -82,7 +82,8 @@ function normalizeEventName(value) {
     .normalize("NFKC")
     .replace(/[\u064B-\u065F\u0670]/g, "")
     .replace(/ـ/g, "")
-    .replace(/[أإآ]/g, "ا")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
     .replace(/ؤ/g, "و")
     .replace(/ئ/g, "ي")
@@ -3372,11 +3373,11 @@ function eventNameSimilarity(a, b) {
 async function getDatabaseEventCandidates(env) {
   if (!env?.KSHOT_DB) return [];
   const result = await env.KSHOT_DB.prepare(
-    `SELECT e.slug, e.english_name, e.arabic_name, a.alias, a.alias_language
+    `SELECT e.slug, e.english_name, e.arabic_name, e.verified, e.status,
+            a.alias, a.alias_language
      FROM events e
      LEFT JOIN event_aliases a ON a.event_slug = e.slug
-     ORDER BY e.english_name COLLATE NOCASE
-     LIMIT 1200`
+     ORDER BY e.english_name COLLATE NOCASE`
   ).all();
   const bySlug = new Map();
   for (const row of result.results || []) {
@@ -3384,7 +3385,10 @@ async function getDatabaseEventCandidates(env) {
     if (!slug) continue;
     if (!bySlug.has(slug)) bySlug.set(slug, {
       slug, name: String(row.english_name || nameFromSlug(slug)),
-      arabicName: String(row.arabic_name || ""), aliases: [],
+      arabicName: String(row.arabic_name || ""),
+      verified: Number(row.verified) === 1,
+      status: String(row.status || "pending"),
+      aliases: [],
     });
     if (row.alias) bySlug.get(slug).aliases.push(String(row.alias));
   }
@@ -3798,8 +3802,8 @@ export default {
         if (databaseMatch && databaseMatch.score >= 0.92) {
           return jsonResponse({
             success: true,
-            verifiedBySources: true,
-            needsUserConfirmation: false,
+            verifiedBySources: databaseMatch.verified === true && databaseMatch.status === "verified",
+            needsUserConfirmation: !(databaseMatch.verified === true && databaseMatch.status === "verified"),
             recognitionMethod: "database_exact_or_near_match",
             inputArabicName: eventName,
             possibleArabicName: databaseMatch.arabicName || databaseMatch.matchedName,
@@ -3808,8 +3812,12 @@ export default {
             aliases: databaseMatch.aliases,
             matchStatus: "possible_match",
             confidence: "high",
-            reason: "تم العثور على الفعالية في قاعدة البيانات بمطابقة الاسم أو اسم بديل قريب.",
+            reason: databaseMatch.verified === true && databaseMatch.status === "verified"
+              ? "تم العثور على الفعالية ومطابقة اسمها، كما أن تحليلها محفوظ ومكتمل التحقق."
+              : "تم التعرف على هوية الفعالية من قاعدة البيانات، لكن بياناتها لم تجتز التحقق الكامل بعد؛ يلزم تأكيد الفعالية أو مراجعة تحليلها.",
             databaseMatch: true,
+            databaseStatus: databaseMatch.status,
+            databaseVerified: databaseMatch.verified,
           });
         }
 
