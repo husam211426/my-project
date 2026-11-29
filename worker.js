@@ -2765,6 +2765,14 @@ function selectVisionImageCandidates(sourceParts) {
         "kingshotmastery.com",
         "cdn.kingshotmastery.com",
         "kingshot.net",
+        "kingshotpro.com",
+        "ks-toolkit.com",
+        "mobalyst.com",
+        "www.kingshotguide.org",
+        "kingshotalmanach.com",
+        "centurygames.helpshift.com",
+        "kingshotwin.com",
+        "www.kingshotcommand.com",
       ]);
       if (parsedUrl.protocol !== "https:" || !allowedHosts.has(parsedUrl.hostname)) continue;
 
@@ -2811,6 +2819,14 @@ async function fetchVisionImageData(imageUrl) {
       "kingshotmastery.com",
       "cdn.kingshotmastery.com",
       "kingshot.net",
+      "kingshotpro.com",
+      "ks-toolkit.com",
+      "mobalyst.com",
+      "www.kingshotguide.org",
+      "kingshotalmanach.com",
+      "centurygames.helpshift.com",
+      "kingshotwin.com",
+      "www.kingshotcommand.com",
     ]);
     if (finalImageUrl.protocol !== "https:" || !allowedHosts.has(finalImageUrl.hostname)) {
       throw new Error("Image redirect target is not an approved source host");
