@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.6-eligibility-arabic-description";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.7-arabic-quality-cleanup";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2404,13 +2404,15 @@ function extractDurationFromSources(sourceParts) {
 function translateAllianceBrawlGeneralNote(item) {
   const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
   if (/To take part in Alliance Brawl|must be a member of an alliance before matchmaking|Late joins will not count/i.test(evidence)) return "يشترط للمشاركة الانضمام إلى التحالف قبل بدء المطابقة، كما يجب أن يكون التحالف ضمن أفضل 20 تحالفاً من حيث القوة في المملكة. المنضمون بعد بدء المطابقة لا تُحتسب نقاطهم للتحالف.";
-  if (/Only Governors in the alliance at the moment the matchmaking phase starts/i.test(evidence)) return "يقتصر الظهور في لوحة الترتيب على الحكام الموجودين في التحالف عند بدء مرحلة المطابقة، التي تبدأ الساعة 23:00 بالتوقيت العالمي يوم الأحد.";
-  if (/Governors in the alliance at the start of the event matchmaking can earn points/i.test(evidence)) return "تُحتسب نقاط الحكام الموجودين في التحالف عند بدء مطابقة الفعالية فقط، ولا تُحتسب نقاط من ينضم إلى التحالف لاحقاً.";
+  if (/Only governors? in the alliance at the moment the matchmaking phase starts/i.test(evidence)) return "يشترط للمشاركة واحتساب النقاط والظهور في الترتيب أن يكون الحاكم عضواً في التحالف عند بدء المطابقة، الساعة 23:00 بالتوقيت العالمي يوم الأحد.";
+  if (/Governors in the alliance at the start of the event matchmaking can earn points/i.test(evidence)) return "تُحتسب نقاط الحكام الأعضاء في التحالف عند بدء المطابقة فقط، ولا تُحتسب نقاط من ينضم بعد بدايتها.";
   if (/Participation: Alliances eligible.*compete by completing daily themed tasks/i.test(evidence)) return "تتنافس التحالفات المؤهلة عبر تنفيذ مهام يومية ذات موضوعات مختلفة، وتجمع النقاط لصالح تحالفها بهدف التفوق على التحالف المنافس.";
   if (/Rewards are given on both a daily basis and at the end of the event as a ranking reward/i.test(evidence)) return "تُمنح المكافآت يومياً وعند انتهاء الفعالية وفق الترتيب، كما تتيح صناديق المراحل الفردية الحصول على موارد نادرة وأساسية وقسائم القافلة.";
   if (/event begins right after the Kingdom of Power event/i.test(evidence)) return "تبدأ الفعالية بعد فعالية مملكة القوة في الممالك المؤهلة، وقد تتزامن مع فعالية إمبراطورية التاجر ومشروعات التسليح والضباط.";
   if (/Each day focuses on specific gameplay activities that grant event points/i.test(evidence)) return "يركز كل يوم على أنشطة لعب محددة تمنح نقاط الفعالية، وقد تختلف طبيعة المهام بحسب عمر المملكة وتقدمها.";
   if (/Daily chest personal points will not be cleared when leaving the alliance/i.test(evidence)) return "لا تُفقد النقاط الشخصية التي جُمعت لصندوق المكافآت اليومي عند مغادرة التحالف.";
+  if (/Rewards are shown for Town Center 30 in the most advanced kingdoms\. Newer kingdoms can get different amounts\./i.test(evidence)) return "القيم المعروضة للمكافآت تخص الممالك المتقدمة التي وصل فيها مركز المدينة إلى المستوى 30، وقد تختلف الكميات في الممالك الأحدث.";
+  if (/Speedup tasks count the speedup items you use\./i.test(evidence)) return "تُحتسب نقاط مهام التسريع وفق عناصر التسريع التي تستخدمها.";
   if (/Six themed days over 6\.5 days, alliance against alliance/i.test(evidence)) return "تستمر الفعالية 6.5 أيام، وتتضمن ستة أيام من المهام الموضوعية بين تحالفين.";
   if (/Your points count for your alliance and unlock daily progress rewards/i.test(evidence)) return "تُضاف نقاطك إلى رصيد تحالفك وتساهم في فتح مكافآت التقدم اليومية.";
   return translateKnownTerms(item?.detail || "");
@@ -2746,7 +2748,9 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
 
   data.staminaInformation = data.staminaInformation.map(item => ({
     ...item,
-    detail: translateKnownTerms(item.detail),
+    detail: slug === "alliance-brawl" && /Speedup tasks count the speedup items you use/i.test(String(item.evidence || ""))
+      ? "تُحتسب نقاط مهام التسريع وفق عناصر التسريع التي تستخدمها."
+      : translateKnownTerms(item.detail),
   }));
 
   data.tips = data.tips
@@ -2755,7 +2759,9 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     ))
     .map(item => ({
       ...item,
-      detail: translateKnownTerms(item.detail),
+      detail: slug === "alliance-brawl" && /Rewards are shown for Town Center 30 in the most advanced kingdoms/i.test(String(item.evidence || ""))
+        ? "القيم المعروضة للمكافآت تخص الممالك المتقدمة التي وصل فيها مركز المدينة إلى المستوى 30، وقد تختلف الكميات في الممالك الأحدث."
+        : translateKnownTerms(item.detail),
     }));
 
   data.generalNotes = data.generalNotes.map(item => ({
@@ -2781,6 +2787,21 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     }
   }
   data.generalNotes = [...notesByDetail.values()];
+  if (slug === "alliance-brawl") {
+    const eligibility = data.generalNotes.filter(item =>
+      /Only governors? in the alliance at the moment the matchmaking phase starts|Only Governors in the alliance at the moment the matchmaking phase starts|Governors in the alliance at the start of the event matchmaking can earn points|Only Governors in the alliance at the moment the matchmaking phase starts/i.test(String(item.evidence || ""))
+    );
+    if (eligibility.length > 1) {
+      const canonical = {
+        ...eligibility[0],
+        detail: "يشترط للمشاركة واحتساب النقاط والظهور في الترتيب أن يكون الحاكم عضواً في التحالف عند بدء المطابقة، الساعة 23:00 بالتوقيت العالمي يوم الأحد.",
+        supportingSources: [...new Set(eligibility.flatMap(item => [item.source, ...(item.supportingSources || [])]).filter(Boolean))],
+      };
+      const evidenceSet = new Set(eligibility.map(item => item.evidence));
+      data.generalNotes = data.generalNotes.filter(item => !evidenceSet.has(item.evidence));
+      data.generalNotes.push(canonical);
+    }
+  }
 
   data.eventGeneral.rewards = data.eventGeneral.rewards.map(item => ({
     ...item,
