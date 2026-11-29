@@ -4394,7 +4394,7 @@ export default {
             needsUserConfirmation: !(databaseMatch.verified === true && databaseMatch.status === "verified"),
             recognitionMethod: "database_exact_or_near_match",
             inputArabicName: eventName,
-            possibleArabicName: databaseMatch.arabicName || databaseMatch.matchedName,
+            possibleArabicName: databaseMatch.arabicName || getArabicEventName(databaseMatch.slug),
             englishName: databaseMatch.name,
             slug: databaseMatch.slug,
             aliases: databaseMatch.aliases,
@@ -4539,7 +4539,7 @@ export default {
           needsUserConfirmation: true,
           recognitionMethod: "llama_candidate_match_and_catalog",
           inputArabicName: eventName,
-          possibleArabicName: String(data.possibleArabicName || ""),
+          possibleArabicName: String(data.possibleArabicName || (matchedEvent ? getArabicEventName(matchedEvent.slug) : "")),
           englishName: confidenceOk ? matchedEvent.name : "",
           slug: confidenceOk ? matchedEvent.slug : "",
           aliases: Array.isArray(data.aliases)
