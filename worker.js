@@ -208,6 +208,54 @@ function extractAlmanachEventCatalog(html,source){
  return out;
 }
 
+const KINGSHOTPRO_EVENT_NAMES = {
+  "blizzard brawl":"Blizzard Brawl",
+  "duel of the elites":"Duel of the Elites",
+  "governor duel":"Governor Duel",
+  "swordland summit league":"Swordland Summit League",
+  "finder s fortune":"Finder's Fortune",
+  "fantasy theater":"Fantasy Theater",
+  "brew workshop":"Brew Workshop",
+  "kingdom of power kvk svs":"Kingdom of Power",
+  "alliance championship":"Alliance Championship",
+  "swordland showdown":"Swordland Showdown",
+  "viking vengeance":"Viking Vengeance",
+  "tri alliance clash":"Tri-Alliance Clash",
+  "alliance brawl":"Alliance Brawl",
+  "sanctuary battle":"Sanctuary Battle",
+  "flamedragon tyrant":"Flamedragon Tyrant",
+  "outpost battle":"Outpost Battle",
+  "all out":"All Out",
+  "bear trap bear hunt":"Bear Hunt",
+  "eternity s reach":"Eternity's Reach",
+  "mystic trial":"Mystic Trial",
+  "mystic divination":"Mystic Divination",
+  "kingdom transfer":"Kingdom Transfer",
+  "merchant empire":"Merchant Empire",
+  "cesares fury":"Cesares Fury",
+  "forsaken temple":"Forsaken Temple",
+  "fishing tournament":"Fishing Tournament",
+  "treasure raiders":"Treasure Raiders",
+  "buccaneer bounty":"Buccaneer Bounty",
+  "champagne fair":"Champagne Fair",
+  "strongest governor":"Strongest Governor",
+  "golden glaives":"Golden Glaives",
+  "windward voyage":"Windward Voyage",
+  "voyage of light":"Voyage of Light",
+  "call of the sovereign":"Call of the Sovereign",
+  "beast whisperer":"Beast Whisperer",
+  "defeat nearby beasts":"Defeat Nearby Beasts",
+  "champion s way":"Champion's Way",
+  "grow your heroes":"Grow Your Heroes",
+  "hero roulette":"Hero Roulette",
+  "officer project":"Officer Project",
+  "football fiesta":"Football Fiesta",
+  "armament competition":"Armament Competition",
+  "hall of heroes":"Hall of Heroes",
+  "stand of arms":"Stand of Arms",
+  "steel edge":"Steel Edge"
+};
+
 const KINGSHOTPRO_EVENT_SLUGS = {
   "blizzard brawl":"blizzard-brawl",
   "duel of the elites":"kingdom-of-power-duel-of-the-elites",
@@ -277,7 +325,7 @@ function extractKingshotProEventCatalog(html,source){
   }
   if(!guideUrl||seen.has(slug+"|"+guideUrl))continue;
   seen.add(slug+"|"+guideUrl);
-  out.push({name:nameFromSlug(slug),slug,url:guideUrl,source,sourcePages:[{sourceName:"KingshotPro",sourceUrl:guideUrl}]});
+  out.push({name:KINGSHOTPRO_EVENT_NAMES[key]||nameFromSlug(slug),slug,url:guideUrl,source,sourcePages:[{sourceName:"KingshotPro",sourceUrl:guideUrl}]});
  }
  return out;
 }
@@ -3435,8 +3483,23 @@ async function fetchEventSources(slug, env = null) {
 }
 
 
+const EVENT_ENGLISH_ALIASES = {
+  "bear-hunt": ["Bear Trap"],
+  "kvk": ["KvK", "SvS", "Kingdom vs Kingdom", "Kingdom of Power"],
+  "kingdom-of-power-duel-of-the-elites": ["Duel of the Elites"],
+  "strongest-governor": ["Hall of Governors"],
+  "all-out": ["All-Out Kill Event", "KE"],
+  "defeat-nearby-beasts": ["Nearby Beasts", "Hunt Beasts"],
+  "viking-vengeance": ["Vikings"],
+};
+
 function getArabicAliasList(slug) {
   const known = EVENT_NAME_ALIASES[String(slug || "").toLowerCase()] || [];
+  return [...new Set(known.map(value => String(value || "").trim()).filter(Boolean))];
+}
+
+function getEnglishAliasList(slug) {
+  const known = EVENT_ENGLISH_ALIASES[String(slug || "").toLowerCase()] || [];
   return [...new Set(known.map(value => String(value || "").trim()).filter(Boolean))];
 }
 
@@ -3494,6 +3557,17 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
         `INSERT INTO event_aliases (event_slug, alias, alias_normalized, alias_language)
          VALUES (?, ?, ?, 'ar')
          ON CONFLICT(event_slug, alias_normalized) DO UPDATE SET alias = excluded.alias`
+      ).bind(slug, alias, normalized).run();
+      aliasesSaved++;
+    }
+
+    for (const alias of getEnglishAliasList(slug)) {
+      const normalized = normalizeEventName(alias);
+      if (!normalized) continue;
+      await env.KSHOT_DB.prepare(
+        `INSERT INTO event_aliases (event_slug, alias, alias_normalized, alias_language)
+         VALUES (?, ?, ?, 'en')
+         ON CONFLICT(event_slug, alias_normalized) DO UPDATE SET alias = excluded.alias, alias_language = 'en'`
       ).bind(slug, alias, normalized).run();
       aliasesSaved++;
     }
