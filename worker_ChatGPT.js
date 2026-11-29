@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.3-bounded-json-ranking-recovery";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.4-ranking-evidence-duration-priority";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1571,61 +1571,27 @@ return [...found.values()].sort((a,b)=>Number(a.type)-Number(b.type)||a.number-b
 function extractAllianceBrawlRankingRewards(sourceParts){
   const out=[];
   const seen=new Set();
-  const addEvidence=(part,evidence,kind)=>{
-    const clean=String(evidence||"").replace(/\\s+/g," ").trim().slice(0,260);
-    if(!clean||clean.length<35)return;
-    const key=normalizeTextForComparison(clean);
-    if(seen.has(key))return;
-    seen.add(key);
-    let detail="مكافآت الترتيب مرتبطة بشروط النقاط الشخصية ونقاط التحالف وترتيب اللاعبين.";
-    if(/top\\s*50|أفضل\\s*50/i.test(clean))detail="تتعلق مكافآت الترتيب بأفضل 50 لاعباً وفق الشروط المذكورة في المصدر.";
-    else if(/winning alliance|star rating|التحالف الفائز|تقييم النجوم/i.test(clean))detail="يتأثر مستوى مكافآت الترتيب بفوز التحالف وتقييم النجوم.";
-    else if(/personal points|النقاط الشخصية/i.test(clean))detail="توجد شروط نقاط شخصية لاستحقاق مكافآت الترتيب.";
-    else if(/alliance points|نقاط التحالف/i.test(clean))detail="توجد عتبة لنقاط التحالف مرتبطة بمكافآت الترتيب.";
-    out.push({detail,evidence:clean,source:part.source});
-  };
-  const headingPattern=/(?:ranking\\s+rewards?|leaderboard\\s+rewards?|rank\\s+rewards?)/ig;
-  const conditionPattern=/(?:top\\s*50|50\\s*top|personal\\s+points?|alliance\\s+points?|winning\\s+alliance|star\\s+rating|أفضل\\s*50|النقاط الشخصية|نقاط التحالف|التحالف الفائز|تقييم النجوم)/ig;
+  const patterns=[
+    {re:/Top contributing players from both alliances receive bonus rewards, with higher rewards going to players in the victorious alliance\.?/i,detail:"يحصل أفضل اللاعبين مساهمةً من كلا التحالفين على مكافآت إضافية، وتكون مكافآت لاعبي التحالف المنتصر أعلى."},
+    {re:/Additionally, all players will receive base rewards \(vary with winning\/losing\)\.?/i,detail:"يحصل جميع اللاعبين على مكافآت أساسية تختلف بحسب الفوز أو الخسارة."},
+    {re:/Performance rewards based on alliance ranking and Star Rating\s*[—–-]\s*winning improves the final rewards possible\.?/i,detail:"تُحدد مكافآت الأداء وفق ترتيب التحالف وتقييم النجوم، ويزيد الفوز المكافآت النهائية الممكنة."},
+    {re:/Alliance rewards based on daily performance[^.!?]{0,220}?winning alliance earns greater prizes\.?/i,detail:"تُمنح مكافآت التحالف وفق أدائه اليومي، ويحصل التحالف الفائز على جوائز أكبر."}
+  ];
   for(const part of sourceParts||[]){
-    const raw=String(part.structuredText||part.text||"").replace(/\\r/g," ");
+    const raw=[part.structuredText,part.text].filter(Boolean).join("\n");
     if(!raw)continue;
-    let match;
-    while((match=headingPattern.exec(raw))!==null){
-      const from=Math.max(0,match.index-420);
-      const to=Math.min(raw.length,match.index+1050);
-      const window=raw.slice(from,to);
-      const sentences=window.split(/(?<=[.!?])\\s+|\\n+/).map(x=>x.trim()).filter(Boolean);
-      for(const sentence of sentences){
-        if(conditionPattern.test(sentence)){
-          conditionPattern.lastIndex=0;
-          addEvidence(part,sentence,"heading");
-          if(out.length>=8)break;
-        } else conditionPattern.lastIndex=0;
-      }
-      if(out.length>=8)break;
+    for(const item of patterns){
+      const match=raw.match(item.re);
+      if(!match)continue;
+      const evidence=match[0].replace(/\s+/g," ").trim().slice(0,260);
+      const key=normalizeTextForComparison(evidence);
+      if(!key||seen.has(key))continue;
+      seen.add(key);
+      out.push({detail:item.detail,evidence,source:part.source});
     }
-    if(out.length>=8)break;
-    // Fallback for pages where the heading and its explanatory text were separated.
-    const flat=raw.replace(/\\s+/g," ");
-    const candidates=[
-      /(?:with|when|if)\\s+at\\s+least\\s+[\\d,]+\\s+personal\\s+points?[^.!?]{0,320}/ig,
-      /(?:at least\\s+[\\d,]+\\s+)?[\\d,]+\\s+alliance\\s+points?[^.!?]{0,260}/ig,
-      /(?:top\\s*50|50\\s*top)[^.!?]{0,260}/ig,
-      /(?:winning\\s+alliance|star\\s+rating)[^.!?]{0,220}/ig
-    ];
-    for(const pattern of candidates){
-      let item;
-      while((item=pattern.exec(flat))!==null){
-        addEvidence(part,item[0],"condition");
-        if(out.length>=8)break;
-      }
-      if(out.length>=8)break;
-    }
-    if(out.length>=8)break;
   }
   return deduplicateInfoItems(out);
 }
-
 /* استخراج المراحل من نص المصدر */
 function extractExpectedMilestones(sourceParts) {
   const ab=extractAllianceBrawlMilestones(sourceParts);if(ab.length)return ab;
@@ -2362,30 +2328,35 @@ function normalizeArabicDuration(value) {
 }
 
 function extractDurationFromSources(sourceParts) {
+  // Explicit total duration takes precedence over signup plus battle calendar days.
+  const explicit = [
+    /(?:event\s+)?duration\s*[:：-]?\s*(\d+(?:\.\d+)?\s*(?:days?|hours?|أيام|ايام|يوم|ساعات|ساعة))/i,
+    /(\d+(?:\.\d+)?\s*days?\s+total)/i,
+  ];
   for (const part of sourceParts || []) {
-    const text = String(part.text || "");
-    if (
-      /one\s+(?:reported\s+)?signup\s+day/i.test(text) &&
-      /six\s+battle\s+days/i.test(text)
-    ) {
+    const text = [part.text || "", part.structuredText || ""].join("\n");
+    for (const pattern of explicit) {
+      const match = text.match(pattern);
+      if (match?.[1]) return match[1].replace(/\s+total$/i, "").trim();
+    }
+  }
+  for (const part of sourceParts || []) {
+    const text = [part.text || "", part.structuredText || ""].join("\n");
+    if (/one\s+(?:reported\s+)?signup\s+day/i.test(text) && /six\s+battle\s+days/i.test(text)) {
       return "7 أيام (يوم تسجيل واحد و6 أيام قتال)";
     }
   }
-
-  const durationPatterns = [
+  const fallback = [
     /(?:event\s+)?duration\s*[:：-]?\s*(\d+(?:\.\d+)?\s*(?:days?|hours?|weeks?|أيام|ايام|يوم|ساعات|ساعة|أسبوع|أسابيع))/i,
     /(?:lasts?|runs?\s+for)\s+(\d+(?:\.\d+)?\s*(?:days?|hours?|weeks?|أيام|ايام|يوم|ساعات|ساعة|أسبوع|أسابيع))/i,
   ];
-
   for (const part of sourceParts || []) {
-    const text = String(part.text || "");
-
-    for (const pattern of durationPatterns) {
+    const text = [part.text || "", part.structuredText || ""].join("\n");
+    for (const pattern of fallback) {
       const match = text.match(pattern);
       if (match?.[1]) return match[1].trim();
     }
   }
-
   return null;
 }
 
@@ -3092,7 +3063,7 @@ function isEvidenceSupportedBySource(item, sourceParts) {
   );
   if (!matchingSource) return false;
 
-  const sourceText = normalizeTextForComparison(matchingSource.text || "");
+  const sourceText = normalizeTextForComparison([matchingSource.text || "", matchingSource.structuredText || ""].join("\n"));
   return Boolean(sourceText && sourceText.includes(evidence));
 }
 
