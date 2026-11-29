@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v9-json-recovery";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v10-json-schema";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -844,6 +844,297 @@ async function runAI(env, messages, maxTokens, timeoutMs = AI_TIMEOUT_MS) {
   );
 }
 
+const EVENT_ANALYSIS_JSON_SCHEMA = {
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "eventName": {
+      "type": "string"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "duration": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "pointRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "milestoneRewards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "rankingRewards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "staminaInformation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "tips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "strategies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "rewards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    },
+    "generalNotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "evidence",
+          "source"
+        ]
+      }
+    }
+  },
+  "required": [
+    "eventName",
+    "description",
+    "duration",
+    "tasks",
+    "pointRules",
+    "milestones",
+    "milestoneRewards",
+    "rankingRewards",
+    "staminaInformation",
+    "tips",
+    "strategies",
+    "rewards",
+    "conflicts",
+    "generalNotes"
+  ]
+};
+
 async function runAIWithModel(
   env,
   model,
@@ -858,7 +1149,12 @@ async function runAIWithModel(
     max_tokens: maxTokens,
   };
 
-  if (options.jsonMode === true) {
+  if (options.jsonSchema) {
+    requestOptions.response_format = {
+      type: "json_schema",
+      json_schema: options.jsonSchema,
+    };
+  } else if (options.jsonMode === true) {
     requestOptions.response_format = {
       type: "json_object",
     };
@@ -3020,7 +3316,7 @@ async function analyzeEvent(env, slug, successfulSources) {
         AI_MODEL,
         messages,
         MAX_EVENT_ANALYSIS_TOKENS,
-        { jsonMode: true, temperature: 0.1 }
+        { jsonSchema: EVENT_ANALYSIS_JSON_SCHEMA, temperature: 0.1 }
       );
       const content = extractFinalContent(result);
       if (!content) throw new Error("Primary model returned empty final content");
