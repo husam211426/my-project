@@ -2397,6 +2397,47 @@ function extractDurationFromSources(sourceParts) {
   return null;
 }
 
+function cleanAllianceBrawlGeneralNotes(data) {
+  if (!Array.isArray(data.generalNotes)) return 0;
+  const before = data.generalNotes.length;
+  const ambiguousStarEvidence = /If your alliance with\s+\d+ or more stars claimed victory;?.{0,100}All Missions from Day/i;
+  const notes = data.generalNotes.filter(item =>
+    !ambiguousStarEvidence.test(String(item?.evidence || "").replace(/\s+/g, " ").trim())
+  );
+  const canonicalEligibilityIndex = notes.findIndex(item =>
+    /يشترط للمشاركة الانضمام إلى التحالف قبل بدء المطابقة/.test(String(item?.detail || "")) &&
+    /أفضل 20 تحالفاً/.test(String(item?.detail || ""))
+  );
+  if (canonicalEligibilityIndex >= 0) {
+    const canonical = notes[canonicalEligibilityIndex];
+    const redundantTop20 = [];
+    for (let i = notes.length - 1; i >= 0; i--) {
+      if (i === canonicalEligibilityIndex) continue;
+      const item = notes[i];
+      const evidence = String(item?.evidence || "");
+      const detail = String(item?.detail || "");
+      const isTop20Only =
+        /top\s*20|top alliances by power/i.test(evidence) ||
+        /أفضل التحالفات في المملكة|أفضل 20 تحالفاً/.test(detail);
+      const isStandaloneTop20 = isTop20Only &&
+        !/before matchmaking|before the event|participat|points|leaderboard/i.test(evidence);
+      if (isStandaloneTop20) {
+        redundantTop20.push(item);
+        notes.splice(i, 1);
+      }
+    }
+    if (redundantTop20.length) {
+      canonical.supportingSources = [...new Set([
+        canonical.source,
+        ...(canonical.supportingSources || []),
+        ...redundantTop20.flatMap(item => [item.source, ...(item.supportingSources || [])]),
+      ].filter(Boolean))];
+    }
+  }
+  data.generalNotes = deduplicateInfoItems(notes);
+  return before - data.generalNotes.length;
+}
+
 function translateAllianceBrawlGeneralNote(item) {
   const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
   if (/To take part in Alliance Brawl|must be a member of an alliance before matchmaking|Late joins will not count/i.test(evidence)) return "يشترط للمشاركة الانضمام إلى التحالف قبل بدء المطابقة، كما يجب أن يكون التحالف ضمن أفضل 20 تحالفاً من حيث القوة في المملكة. المنضمون بعد بدء المطابقة لا تُحتسب نقاطهم للتحالف.";
@@ -2877,6 +2918,9 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
 
   // لا نحتفظ بأي عنصر لا يمكن العثور على دليله في المصدر المحدد له.
   const unsupportedItemsRemoved = removeUnsupportedInfoItems(data, sourceParts);
+  const allianceBrawlGeneralNotesCleaned = slug === "alliance-brawl"
+    ? cleanAllianceBrawlGeneralNotes(data)
+    : 0;
   const governorDuelFactsRecovered = slug === "governor-duel"
     ? applyGovernorDuelSourceFacts(data, sourceParts)
     : [];
@@ -2960,6 +3004,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     allianceBrawlMilestonesRecovered:slug==="alliance-brawl"?extractAllianceBrawlMilestones(sourceParts).length:0,
     allianceBrawlRankingRulesRecovered:slug==="alliance-brawl"?extractAllianceBrawlRankingRewards(sourceParts).length:0,
     misclassifiedRankingItemsMoved,
+    allianceBrawlGeneralNotesCleaned,
     aggregatePointRulesRemoved: aggregatePointRulesRemoved.length,
     aggregatePointRulePaths: aggregatePointRulesRemoved,
     governorDuelFactsRecovered: governorDuelFactsRecovered.length,
