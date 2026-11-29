@@ -2265,6 +2265,9 @@ function validateEventAnalysis(data, sourceParts) {
   );
 
   const completenessWarnings = [
+    ...(sourceParts.some(part => part.sourceTextTruncated)
+      ? ["source_text_truncated_review_required"]
+      : []),
     ...(missingSourcePointRules.length
       ? [`source_point_rules_missing:${missingSourcePointRules.length}`]
       : []),
@@ -2328,7 +2331,7 @@ function buildEventPrompts(slug, sourceParts) {
     .map((part, index) => {
       const structured = String(part.structuredText || part.text || "")
         .substring(0, perSourceTextLimit);
-      return `SOURCE ${index + 1}\nURL: ${part.source}\nTITLE: ${part.title || ""}\nCONTENT:\n${structured}`;
+      return `SOURCE ${index + 1}\nURL: ${part.source}\nTITLE: ${part.title || ""}\nSOURCE TEXT TRUNCATED: ${part.sourceTextTruncated ? "YES - source may contain additional data not included" : "NO"}\nCONTENT:\n${structured}`;
     })
     .join("\n\n--- SOURCE BREAK ---\n\n")
     .substring(0, MAX_AI_INPUT);
@@ -2690,6 +2693,8 @@ async function analyzeEvent(env, slug, successfulSources) {
     text: item.extractedText || "",
     structuredContent: item.structuredContent || null,
     structuredText: item.structuredText || item.extractedText || "",
+    sourceTextTruncated: Boolean(item.sourceTextTruncated),
+    structuredTextLength: Number(item.structuredTextLength || 0),
   }));
 
   const imageVisionDiagnostics = await extractMilestonesFromImages(env, sourceParts);
@@ -2927,6 +2932,8 @@ async function analyzeEvent(env, slug, successfulSources) {
         headings: part.structuredContent?.headings?.length || 0,
         tables: part.structuredContent?.tables?.length || 0,
         images: part.structuredContent?.images?.length || 0,
+        sourceTextTruncated: Boolean(part.sourceTextTruncated),
+        structuredTextLength: Number(part.structuredTextLength || String(part.structuredText || "").length),
       })),
       elapsedMs: Date.now() - startedAt,
     };
