@@ -3176,75 +3176,170 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
 
 async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisModel, successfulSources) {
   if (!env.KSHOT_DB) throw new Error("D1 binding KSHOT_DB is unavailable.");
-  const eventName = String(analysis?.eventName || getArabicEventName(slug) || nameFromSlug(slug));
-  await env.KSHOT_DB.prepare(
-    `INSERT INTO events (slug, english_name, arabic_name, verified, status, updated_at)
-     VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-     ON CONFLICT(slug) DO UPDATE SET
-       arabic_name = COALESCE(excluded.arabic_name, events.arabic_name),
-       verified = excluded.verified,
-       status = excluded.status,
-       updated_at = CURRENT_TIMESTAMP`
-  ).bind(slug, nameFromSlug(slug), eventName, validation?.complete ? 1 : 0, validation?.complete ? "verified" : "needs_review").run();
 
-  const analysisJson = JSON.stringify(analysis || {});
-  const validationJson = JSON.stringify(validation || {});
-  const contentHash = await (async () => {
-    try {
-      const bytes = new TextEncoder().encode(analysisJson);
-      const digest = await crypto.subtle.digest("SHA-256", bytes);
-      return Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
-    } catch {
-      return null;
-    }
-  })();
+  const existing = await env.KSHOT_DB.prepare(
+    `SELECT d.analysis_json, d.validation_json, d.content_hash, d.ai_model,
+            d.analyzed_at, e.verified, e.status
+     FROM event_details d
+     LEFT JOIN events e ON e.slug = d.event_slug
+     WHERE d.event_slug = ?`
+  ).bind(slug).first();
 
-  await env.KSHOT_DB.prepare(
-    `INSERT INTO event_details (event_slug, analysis_json, validation_json, content_hash, ai_model, analyzed_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-     ON CONFLICT(event_slug) DO UPDATE SET
-       analysis_json = excluded.analysis_json,
-       validation_json = excluded.validation_json,
-       content_hash = excluded.content_hash,
-       ai_model = excluded.ai_model,
-       analyzed_at = CURRENT_TIMESTAMP,
-       updated_at = CURRENT_TIMESTAMP`
-  ).bind(slug, analysisJson, validationJson, contentHash, String(analysisModel || "unknown")).run();
+  let previousValidation = {};
+  try {
+    previousValidation = JSON.parse(existing?.validation_json || "{}");
+  } catch {}
 
+  const previousAnalysisWasVerified = Boolean(
+    existing &&
+    (
+      previousValidation.complete === true ||
+      (Number(existing.verified) === 1 && String(existing.status || "") === "verified")
+    )
+  );
+
+  const newValidationIsComplete = validation?.complete === true;
+  const preservePreviousAnalysis = previousAnalysisWasVerified && !newValidationIsComplete;
+  const eventName = String(
+    analysis?.eventName || getArabicEventName(slug) || nameFromSlug(slug)
+  );
+
+  let contentHash = String(existing?.content_hash || "");
+  let analysisJson = String(existing?.analysis_json || "{}");
+  let validationJson = String(existing?.validation_json || "{}");
+
+  if (preservePreviousAnalysis) {
+    validationJson = JSON.stringify({
+      ...previousValidation,
+      preservedPreviousCompleteAnalysis: true,
+      latestRefreshAttempt: {
+        attemptedAt: new Date().toISOString(),
+        complete: false,
+        attemptedModel: String(analysisModel || "unknown"),
+        validation: validation || {},
+      },
+    });
+
+    await env.KSHOT_DB.prepare(
+      `UPDATE event_details
+       SET validation_json = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE event_slug = ?`
+    ).bind(validationJson, slug).run();
+
+    await env.KSHOT_DB.prepare(
+      `UPDATE event_sync_queue
+       SET status = 'needs_review',
+           last_error = ?,
+           next_attempt_at = NULL,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE event_slug = ?`
+    ).bind(
+      "An incomplete refresh was rejected; the previous verified analysis was preserved for review.",
+      slug
+    ).run();
+  } else {
+    await env.KSHOT_DB.prepare(
+      `INSERT INTO events (slug, english_name, arabic_name, verified, status, updated_at)
+       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(slug) DO UPDATE SET
+         arabic_name = COALESCE(excluded.arabic_name, events.arabic_name),
+         verified = excluded.verified,
+         status = excluded.status,
+         updated_at = CURRENT_TIMESTAMP`
+    ).bind(
+      slug,
+      nameFromSlug(slug),
+      eventName,
+      newValidationIsComplete ? 1 : 0,
+      newValidationIsComplete ? "verified" : "needs_review"
+    ).run();
+
+    analysisJson = JSON.stringify(analysis || {});
+    validationJson = JSON.stringify(validation || {});
+    contentHash = await (async () => {
+      try {
+        const bytes = new TextEncoder().encode(analysisJson);
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(digest))
+          .map(value => value.toString(16).padStart(2, "0"))
+          .join("");
+      } catch {
+        return null;
+      }
+    })();
+
+    await env.KSHOT_DB.prepare(
+      `INSERT INTO event_details
+         (event_slug, analysis_json, validation_json, content_hash, ai_model, analyzed_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       ON CONFLICT(event_slug) DO UPDATE SET
+         analysis_json = excluded.analysis_json,
+         validation_json = excluded.validation_json,
+         content_hash = excluded.content_hash,
+         ai_model = excluded.ai_model,
+         analyzed_at = CURRENT_TIMESTAMP,
+         updated_at = CURRENT_TIMESTAMP`
+    ).bind(
+      slug,
+      analysisJson,
+      validationJson,
+      contentHash,
+      String(analysisModel || "unknown")
+    ).run();
+
+    await env.KSHOT_DB.prepare(
+      `UPDATE event_sync_queue
+       SET status = ?, last_error = NULL, next_attempt_at = NULL,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE event_slug = ?`
+    ).bind(newValidationIsComplete ? "completed" : "needs_review", slug).run();
+  }
+
+  let sourcesSaved = 0;
   for (const source of successfulSources || []) {
     const sourceUrl = String(source.source || "").trim();
+    if (!sourceUrl.startsWith("http://") && !sourceUrl.startsWith("https://")) continue;
     const sourceName = (() => {
       try { return new URL(sourceUrl).origin; }
       catch { return "Kingshot source"; }
     })();
+
     await env.KSHOT_DB.prepare(
-      `INSERT INTO event_sources (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
+      `INSERT INTO event_sources
+         (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
        VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
        ON CONFLICT(event_slug, source_url) DO UPDATE SET
          source_name = excluded.source_name,
          http_status = excluded.http_status,
          evidence_json = excluded.evidence_json,
          last_checked_at = CURRENT_TIMESTAMP`
-    ).bind(slug, sourceName, sourceUrl, Number(source.status) || null, JSON.stringify({
-      title: source.title || "",
-      textLength: source.textLength || String(source.extractedText || "").length,
-      structuredTextLength: source.structuredTextLength || String(source.structuredText || "").length,
-      sourceTextTruncated: Boolean(source.sourceTextTruncated),
-      contentHash: source.contentHash || null,
-      headings: source.structuredContent?.headings?.length || 0,
-      tables: source.structuredContent?.tables?.length || 0,
-      images: source.structuredContent?.images?.length || 0,
-    })).run();
+    ).bind(
+      slug,
+      sourceName,
+      sourceUrl,
+      Number(source.status) || null,
+      JSON.stringify({
+        title: source.title || "",
+        textLength: source.textLength || String(source.extractedText || "").length,
+        structuredTextLength: source.structuredTextLength || String(source.structuredText || "").length,
+        sourceTextTruncated: Boolean(source.sourceTextTruncated),
+        contentHash: source.contentHash || null,
+        headings: source.structuredContent?.headings?.length || 0,
+        tables: source.structuredContent?.tables?.length || 0,
+        images: source.structuredContent?.images?.length || 0,
+      })
+    ).run();
+    sourcesSaved++;
   }
 
-  await env.KSHOT_DB.prepare(
-    `UPDATE event_sync_queue
-     SET status = ?, last_error = NULL, next_attempt_at = NULL,
-         updated_at = CURRENT_TIMESTAMP
-     WHERE event_slug = ?`
-  ).bind(validation?.complete ? "completed" : "needs_review", slug).run();
-
-  return { saved: true, slug, contentHash, sourceCount: (successfulSources || []).length };
+  return {
+    saved: true,
+    slug,
+    contentHash,
+    sourceCount: sourcesSaved,
+    preservedPreviousAnalysis: preservePreviousAnalysis,
+    validationComplete: newValidationIsComplete,
+  };
 }
 
 async function checkEventSourceChanges(env, slug) {
