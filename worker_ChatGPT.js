@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.4-ranking-evidence-duration-priority";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.5-ranking-classification";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1592,6 +1592,43 @@ function extractAllianceBrawlRankingRewards(sourceParts){
   }
   return deduplicateInfoItems(out);
 }
+function cleanAllianceBrawlRankingRewards(data) {
+  const moved = [];
+  const retained = [];
+  const victoryCondition = /(?:alliance.{0,100}(?:at least|has|with)\\s*\\d+.{0,45}horns?.{0,100}win|win(?:s)? if.{0,100}\\d+.{0,30}horns?|\\d+ or more horns?|\\d+ or more stars?.{0,100}(?:victory|claim(?:ed)? victory|win)|(?:victory|claim(?:ed)? victory|win).{0,100}\\d+ or more stars?)/i;
+  const eligibilityCondition = /remain in the alliance.{0,120}(?:participat|eligible)|(?:participat|eligible).{0,120}remain in the alliance/i;
+  for (const item of Array.isArray(data.rankingRewards) ? data.rankingRewards : []) {
+    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    if (victoryCondition.test(evidence) || eligibilityCondition.test(evidence)) {
+      const isEligibility = eligibilityCondition.test(evidence);
+      const horns = evidence.match(/(\\d+)\\s+or more horns?|at least\\s+(\\d+)\\s+of the\\s+(\\d+)\\s+available horns?/i);
+      const stars = evidence.match(/(\\d+)\\s+or more stars?/i);
+      let detail;
+      if (isEligibility) {
+        detail = "تقتصر أهلية المشاركة على اللاعبين الذين يستوفون شرط البقاء في التحالف.";
+      } else if (horns) {
+        const required = horns[1] || horns[2];
+        detail = horns[3]
+          ? `يفوز التحالف عند جمع ${required} أبواق على الأقل من أصل ${horns[3]}.`
+          : `يفوز التحالف عند جمع ${required} أبواق أو أكثر.`;
+      } else if (stars) {
+        detail = `يرتبط شرط الفوز بالحصول على ${stars[1]} نجوم أو أكثر.`;
+      } else {
+        detail = "يُحدد الفوز وفق شرط عدد الأبواق أو النجوم الوارد في المصدر.";
+      }
+      moved.push({ detail, evidence, source: item.source });
+    } else {
+      retained.push(item);
+    }
+  }
+  data.rankingRewards = deduplicateInfoItems(retained);
+  data.generalNotes = deduplicateInfoItems([
+    ...(Array.isArray(data.generalNotes) ? data.generalNotes : []),
+    ...moved,
+  ]);
+  return moved.length;
+}
+
 /* استخراج المراحل من نص المصدر */
 function extractExpectedMilestones(sourceParts) {
   const ab=extractAllianceBrawlMilestones(sourceParts);if(ab.length)return ab;
@@ -2679,6 +2716,9 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     .filter(item => !/All members will receive this reward/i.test(String(item.evidence || "")))
     .map(item => ({...item,detail:/Performance rewards based on alliance ranking and Star Rating/i.test(String(item.evidence||""))?"تُحدد مكافآت الأداء وفق ترتيب التحالف وتقييم النجوم، ويؤثر الفوز في مستوى المكافآت النهائية.":translateKnownTerms(item.detail)}));
   if(slug==="alliance-brawl")data.rankingRewards=deduplicateInfoItems([...data.rankingRewards,...extractAllianceBrawlRankingRewards(sourceParts)]);
+  const misclassifiedRankingItemsMoved = slug === "alliance-brawl"
+    ? cleanAllianceBrawlRankingRewards(data)
+    : 0;
 
   data.staminaInformation = data.staminaInformation.map(item => ({
     ...item,
@@ -2864,6 +2904,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     sourcePointRulesRecovered: sourcePointRules.length,
     allianceBrawlMilestonesRecovered:slug==="alliance-brawl"?extractAllianceBrawlMilestones(sourceParts).length:0,
     allianceBrawlRankingRulesRecovered:slug==="alliance-brawl"?extractAllianceBrawlRankingRewards(sourceParts).length:0,
+    misclassifiedRankingItemsMoved,
     aggregatePointRulesRemoved: aggregatePointRulesRemoved.length,
     aggregatePointRulePaths: aggregatePointRulesRemoved,
     governorDuelFactsRecovered: governorDuelFactsRecovered.length,
