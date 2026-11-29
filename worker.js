@@ -12,6 +12,7 @@ const LLAMA_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const EVENT_SOURCES = [
   "https://kingshot.wiki/events/",
   "https://kingshotwiki.com/events/",
+  "https://ks-toolkit.com/data/events/",
 ];
 
 const EVENT_NAME_ALIASES = {
@@ -174,7 +175,7 @@ function extractEventLinks(html, source) {
     try {
       const pageUrl = new URL(href, source);
       const pathMatch = pageUrl.pathname.match(
-        /^\/events\/([^/]+)\/?$/i
+        /^\/(?:events|data\/events)\/([^/]+)\/?$/i
       );
 
       if (!pathMatch) continue;
@@ -204,6 +205,7 @@ function extractEventLinks(html, source) {
         slug,
         url: finalUrl,
         source,
+        sourcePages: [{ sourceName: source, sourceUrl: finalUrl }],
       });
     } catch {
       continue;
@@ -289,8 +291,29 @@ async function fetchEventCatalog() {
   for (const result of sourceResults) {
     for (const event of result.events || []) {
       const key = String(event.slug || "").toLowerCase();
-      if (key && !bySlug.has(key)) bySlug.set(key, event);
+      if (!key) continue;
+      const existing = bySlug.get(key);
+      if (!existing) {
+        bySlug.set(key, { ...event, sourcePages: [...(event.sourcePages || [])] });
+      } else {
+        existing.sourcePages = [
+          ...(existing.sourcePages || []),
+          ...(event.sourcePages || []),
+        ];
+        if ((!existing.name || existing.name === nameFromSlug(key)) && event.name) {
+          existing.name = event.name;
+        }
+      }
     }
+  }
+
+  for (const event of bySlug.values()) {
+    const unique = new Map();
+    for (const page of event.sourcePages || []) {
+      if (page?.sourceUrl) unique.set(page.sourceUrl, page);
+    }
+    event.sourcePages = Array.from(unique.values());
+    event.sources = [...new Set(event.sourcePages.map(page => page.sourceName))];
   }
 
   return {
@@ -431,11 +454,18 @@ async function hashTextSha256(value) {
     .join("");
 }
 
+function buildEventPageUrl(source, slug) {
+  const root = new URL(source);
+  if (root.hostname === "ks-toolkit.com") {
+    return new URL(`/data/events/${encodeURIComponent(slug)}/`, root.origin).href;
+  }
+  return new URL(`/events/${encodeURIComponent(slug)}/`, root.origin).href;
+}
+
 async function fetchEventPage(source, slug) {
-  const pageUrl = new URL(
-    `/events/${encodeURIComponent(slug)}/`,
-    source
-  ).href;
+  const pageUrl = slug
+    ? buildEventPageUrl(source, slug)
+    : String(source || "");
 
   const startedAt = Date.now();
 
@@ -2915,9 +2945,23 @@ function validateSlug(slug) {
   return /^[a-z0-9_-]{2,100}$/.test(slug);
 }
 
-async function fetchEventSources(slug) {
+async function fetchEventSources(slug, env = null) {
+  let storedUrls = [];
+  if (env?.KSHOT_DB) {
+    try {
+      const stored = await env.KSHOT_DB.prepare(
+        "SELECT source_url FROM event_sources WHERE event_slug = ? ORDER BY last_checked_at DESC"
+      ).bind(slug).all();
+      storedUrls = (stored.results || [])
+        .map(row => String(row.source_url || "").trim())
+        .filter(value => /^https?:\/\//i.test(value));
+    } catch {}
+  }
+
+  const configuredUrls = EVENT_SOURCES.map(source => buildEventPageUrl(source, slug));
+  const pageUrls = [...new Set([...storedUrls, ...configuredUrls])];
   const sourceResults = await Promise.all(
-    EVENT_SOURCES.map(source => fetchEventPage(source, slug))
+    pageUrls.map(pageUrl => fetchEventPage(pageUrl))
   );
 
   const successfulSources = sourceResults.filter(
@@ -2995,24 +3039,29 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
       aliasesSaved++;
     }
 
-    const sourceRoots = Array.isArray(event.sources) && event.sources.length
-      ? event.sources
-      : [event.source || "https://kingshot.wiki/events/"];
-    for (const sourceRoot of [...new Set(sourceRoots)]) {
-      let sourceUrl = String(event.url || "");
-      try {
-        const root = new URL(String(sourceRoot));
-        sourceUrl = new URL(`/events/${encodeURIComponent(slug)}/`, root.origin).href;
-      } catch {
-        if (!sourceUrl) continue;
-      }
+    const sourcePages = Array.isArray(event.sourcePages) && event.sourcePages.length
+      ? event.sourcePages
+      : [{
+          sourceName: event.source || "https://kingshot.wiki/events/",
+          sourceUrl: event.url || buildEventPageUrl(
+            event.source || "https://kingshot.wiki/events/",
+            slug
+          ),
+        }];
+    for (const page of sourcePages) {
+      const sourceUrl = String(page?.sourceUrl || event.url || "").trim();
+      if (!/^https?:\/\//i.test(sourceUrl)) continue;
+      const sourceName = String(page?.sourceName || new URL(sourceUrl).origin);
       await env.KSHOT_DB.prepare(
         `INSERT INTO event_sources (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
          VALUES (?, ?, ?, NULL, ?, CURRENT_TIMESTAMP)
-         ON CONFLICT(event_slug, source_url) DO NOTHING`
-      ).bind(slug, String(sourceRoot), sourceUrl, JSON.stringify({
+         ON CONFLICT(event_slug, source_url) DO UPDATE SET
+           source_name = excluded.source_name,
+           evidence_json = excluded.evidence_json,
+           last_checked_at = CURRENT_TIMESTAMP`
+      ).bind(slug, sourceName, sourceUrl, JSON.stringify({
         catalogTitle: englishName,
-        catalogUrl: event.url || null,
+        catalogUrl: sourceUrl,
         collectedBy: "sync-events",
       })).run();
       sourcesSaved++;
@@ -3060,12 +3109,11 @@ async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisMo
   ).bind(slug, analysisJson, validationJson, contentHash, String(analysisModel || "unknown")).run();
 
   for (const source of successfulSources || []) {
-    const sourceName = String(source.source || "Kingshot source");
-    let sourceUrl = sourceName;
-    try {
-      const root = new URL(sourceName);
-      sourceUrl = new URL(`/events/${encodeURIComponent(slug)}/`, root.origin).href;
-    } catch {}
+    const sourceUrl = String(source.source || "").trim();
+    const sourceName = (() => {
+      try { return new URL(sourceUrl).origin; }
+      catch { return "Kingshot source"; }
+    })();
     await env.KSHOT_DB.prepare(
       `INSERT INTO event_sources (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
        VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
@@ -3096,7 +3144,7 @@ async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisMo
 
 async function checkEventSourceChanges(env, slug) {
   if (!env.KSHOT_DB) throw new Error("D1 binding KSHOT_DB is unavailable.");
-  const fetched = await fetchEventSources(slug);
+  const fetched = await fetchEventSources(slug, env);
   if (!fetched.success) {
     return { success: false, slug, changed: false, error: "No event source could be fetched." };
   }
@@ -3188,6 +3236,79 @@ async function getD1RecordCounts(env) {
     counts[name] = Number(row?.total || 0);
   }
   return counts;
+}
+
+
+function eventNameSimilarity(a, b) {
+  const left = normalizeTextForComparison(a);
+  const right = normalizeTextForComparison(b);
+  if (!left || !right) return 0;
+  if (left === right) return 1;
+  if (left.includes(right) || right.includes(left)) {
+    return Math.min(left.length, right.length) / Math.max(left.length, right.length) * 0.96;
+  }
+  const aTokens = new Set(left.split(" ").filter(Boolean));
+  const bTokens = new Set(right.split(" ").filter(Boolean));
+  const intersection = [...aTokens].filter(token => bTokens.has(token)).length;
+  const union = new Set([...aTokens, ...bTokens]).size || 1;
+  const tokenScore = intersection / union;
+  const maxLen = Math.max(left.length, right.length);
+  if (maxLen > 100) return tokenScore;
+  let previous = Array.from({ length: right.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= left.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= right.length; j++) {
+      current[j] = Math.min(current[j - 1] + 1, previous[j] + 1,
+        previous[j - 1] + (left[i - 1] === right[j - 1] ? 0 : 1));
+    }
+    previous = current;
+  }
+  return Math.max(1 - previous[right.length] / maxLen, tokenScore);
+}
+
+async function getDatabaseEventCandidates(env) {
+  if (!env?.KSHOT_DB) return [];
+  const result = await env.KSHOT_DB.prepare(
+    `SELECT e.slug, e.english_name, e.arabic_name, a.alias, a.alias_language
+     FROM events e
+     LEFT JOIN event_aliases a ON a.event_slug = e.slug
+     ORDER BY e.english_name COLLATE NOCASE
+     LIMIT 1200`
+  ).all();
+  const bySlug = new Map();
+  for (const row of result.results || []) {
+    const slug = String(row.slug || "");
+    if (!slug) continue;
+    if (!bySlug.has(slug)) bySlug.set(slug, {
+      slug, name: String(row.english_name || nameFromSlug(slug)),
+      arabicName: String(row.arabic_name || ""), aliases: [],
+    });
+    if (row.alias) bySlug.get(slug).aliases.push(String(row.alias));
+  }
+  return Array.from(bySlug.values());
+}
+
+function findBestDatabaseEventMatch(inputName, candidates) {
+  const normalizedInput = normalizeTextForComparison(inputName);
+  if (!normalizedInput) return null;
+  const ranked = [];
+  for (const event of candidates || []) {
+    const names = [event.name, event.arabicName, ...(event.aliases || [])].filter(Boolean);
+    let score = 0;
+    let matchedName = "";
+    for (const name of names) {
+      const candidate = normalizeTextForComparison(name);
+      const current = candidate === normalizedInput ? 1 : eventNameSimilarity(normalizedInput, candidate);
+      if (current > score) { score = current; matchedName = name; }
+    }
+    if (score >= 0.78) ranked.push({ ...event, score, matchedName });
+  }
+  ranked.sort((a, b) => b.score - a.score);
+  if (!ranked.length) return null;
+  if (ranked.length > 1 && ranked[0].score - ranked[1].score < 0.06) {
+    return { ambiguous: true, matches: ranked.slice(0, 5) };
+  }
+  return ranked[0];
 }
 
 export default {
@@ -3551,6 +3672,44 @@ export default {
           }, 400);
         }
 
+        const databaseCandidates = await getDatabaseEventCandidates(env);
+        const databaseMatch = findBestDatabaseEventMatch(eventName, databaseCandidates);
+
+        if (databaseMatch?.ambiguous) {
+          return jsonResponse({
+            success: true,
+            verifiedBySources: false,
+            needsUserConfirmation: true,
+            recognitionMethod: "database_fuzzy_match_ambiguous",
+            inputArabicName: eventName,
+            matchStatus: "ambiguous",
+            confidence: "medium",
+            candidates: databaseMatch.matches.map(item => ({
+              slug: item.slug, englishName: item.name, arabicName: item.arabicName,
+              matchedAlias: item.matchedName, confidence: Number(item.score.toFixed(3)),
+            })),
+            reason: "وجد النظام أكثر من فعالية متقاربة في قاعدة البيانات؛ يلزم اختيار المقصودة.",
+          });
+        }
+
+        if (databaseMatch && databaseMatch.score >= 0.92) {
+          return jsonResponse({
+            success: true,
+            verifiedBySources: true,
+            needsUserConfirmation: false,
+            recognitionMethod: "database_exact_or_near_match",
+            inputArabicName: eventName,
+            possibleArabicName: databaseMatch.arabicName || databaseMatch.matchedName,
+            englishName: databaseMatch.name,
+            slug: databaseMatch.slug,
+            aliases: databaseMatch.aliases,
+            matchStatus: "possible_match",
+            confidence: "high",
+            reason: "تم العثور على الفعالية في قاعدة البيانات بمطابقة الاسم أو اسم بديل قريب.",
+            databaseMatch: true,
+          });
+        }
+
         const catalog = await fetchEventCatalog();
         const knownAlias = findKnownArabicAlias(eventName);
 
@@ -3600,10 +3759,24 @@ export default {
           });
         }
 
-        const candidates = catalog.events.map(item => ({
-          name: item.name,
-          slug: item.slug,
+        const liveCandidates = catalog.events.map(item => ({
+          name: item.name, slug: item.slug, aliases: [], origin: "live_catalog",
         }));
+        const dbCandidates = databaseCandidates.map(item => ({
+          name: item.name, arabicName: item.arabicName, aliases: item.aliases,
+          slug: item.slug, origin: "database",
+        }));
+        const candidateMap = new Map();
+        for (const candidate of [...liveCandidates, ...dbCandidates]) {
+          if (!candidateMap.has(candidate.slug)) candidateMap.set(candidate.slug, candidate);
+          else {
+            const existing = candidateMap.get(candidate.slug);
+            existing.aliases = [...new Set([
+              ...(existing.aliases || []), ...(candidate.aliases || []), candidate.arabicName || "",
+            ].filter(Boolean))];
+          }
+        }
+        const candidates = Array.from(candidateMap.values());
 
         if (candidates.length === 0) {
           return jsonResponse({
@@ -3620,11 +3793,11 @@ export default {
           [
             {
               role: "system",
-              content: `أنت متخصص في مطابقة أسماء فعاليات لعبة Kingshot. اختر فقط من قائمة الفعاليات المقدمة. لا تخترع اسماً أو slug. إذا لم يوجد تطابق واضح فأعد matchStatus بقيمة unknown. أعد JSON فقط بالشكل: {"possibleArabicName":"","englishName":"","slug":"","aliases":[],"matchStatus":"possible_match أو unknown","reason":""}`,
+              content: `أنت متخصص في مطابقة أسماء فعاليات لعبة Kingshot. اختر فقط من قائمة الفعاليات المقدمة من قاعدة بيانات التطبيق أو المصادر الحية. قد يكون اسم المستخدم عربياً أو إنجليزياً أو مكتوباً بخطأ بسيط أو باسم مختصر. افحص الاسم العربي والإنجليزي والأسماء البديلة. لا تخترع اسماً أو slug ولا تقترح فعالية غير موجودة في القائمة. إذا لم يوجد تطابق واضح فأعد matchStatus بقيمة unknown. أعد JSON فقط بالشكل: {"possibleArabicName":"","englishName":"","slug":"","aliases":[],"matchStatus":"possible_match أو unknown","reason":""}`,
             },
             {
               role: "user",
-              content: `اسم الفعالية الذي أدخله المستخدم: ${eventName}\n\nقائمة الفعاليات المستخرجة من المصادر: ${JSON.stringify(candidates)}\n\nاختر تطابقاً من القائمة فقط.`,
+              content: `اسم الفعالية الذي أدخله المستخدم: ${eventName}\n\nقائمة الفعاليات من قاعدة البيانات والمصادر الحية: ${JSON.stringify(candidates)}\n\nاختر التطابق الأقرب من هذه القائمة فقط. إذا كان هناك أكثر من احتمال متقارب، أعد unknown واذكر ذلك في reason.`,
             },
           ],
           500,
