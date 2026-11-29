@@ -4735,6 +4735,9 @@ async function handleWorkerFetch(request, env) {
       const batchSize=Math.max(1,Math.min(3,requestedBatchSize));
       let refreshCatalog=typeof requestBody?.refreshCatalog==="boolean"?requestBody.refreshCatalog:null;
       const retryFailed=requestBody?.retryFailed===true;
+      const retrySlugs=[...new Set((Array.isArray(requestBody?.retrySlugs)?requestBody.retrySlugs:[])
+        .map(value=>canonicalizeEventSlug(String(value||"").trim().toLowerCase()))
+        .filter(validateSlug))].slice(0,10);
       try{
         const current=await env.KSHOT_DB.prepare("SELECT COUNT(*) AS total FROM events").first();
         if(refreshCatalog===null)refreshCatalog=Number(current?.total||0)===0;
@@ -4753,6 +4756,17 @@ async function handleWorkerFetch(request, env) {
         if(retryFailed)await env.KSHOT_DB.prepare(
           `UPDATE event_sync_queue SET status='pending',attempts=0,next_attempt_at=NULL,last_error=COALESCE(last_error,'Manual retry requested'),updated_at=CURRENT_TIMESTAMP WHERE status IN ('retry','needs_review')`
         ).run();
+        if(retrySlugs.length){
+          for(const retrySlug of retrySlugs){
+            await env.KSHOT_DB.prepare(
+              `UPDATE event_sync_queue
+               SET status='pending',attempts=0,next_attempt_at=NULL,
+                   last_error=COALESCE(last_error,'Targeted manual retry requested'),
+                   updated_at=CURRENT_TIMESTAMP
+               WHERE event_slug=? AND status IN ('retry','needs_review','pending')`
+            ).bind(retrySlug).run();
+          }
+        }
 
         // Recover abandoned work from interrupted manual backfill calls.
         await env.KSHOT_DB.prepare(
@@ -4886,6 +4900,7 @@ async function handleWorkerFetch(request, env) {
           success: true,
           operation: "initial_event_backfill",
           catalog:catalogResult?{refreshed:true,eventsFound:catalogResult.eventsFound,eventsUpdated:catalogResult.eventsUpdated}:{refreshed:false},
+          retrySlugs,
           batchSize,
           attempted,
           processedEvents,
