@@ -3414,9 +3414,30 @@ function findKingshotCommandMatches(value, output = []) {
   return output;
 }
 
+function getSafeEnglishEventName(eventSlug, storedName = "") {
+  const slug = canonicalizeEventSlug(eventSlug);
+  const knownNames = {
+    "all-out": "All Out",
+    "alliance-brawl": "Alliance Brawl",
+    "bear-hunt": "Bear Hunt",
+    "kvk": "Kingdom of Power",
+    "strongest-governor": "Strongest Governor",
+  };
+  if (knownNames[slug]) return knownNames[slug];
+  const candidate = String(storedName || "").replace(/\\s+/g, " ").trim();
+  if (
+    candidate &&
+    candidate.length <= 80 &&
+    !/[\\r\\n]/.test(String(storedName || "")) &&
+    !/\\b(event events|event guide)\\b/i.test(candidate)
+  ) return candidate;
+  return nameFromSlug(slug);
+}
+
 async function fetchKingshotCommandEventSource(eventName, eventSlug = "") {
   const startedAt = Date.now();
   const source = KINGSHOTCOMMAND_MCP_URL;
+  eventName = getSafeEnglishEventName(eventSlug, eventName);
   try {
     const initialized = await callKingshotCommandMcp({
       jsonrpc: "2.0",
@@ -3620,8 +3641,11 @@ async function fetchEventSources(slug, env = null) {
   const eventRow = env?.KSHOT_DB
     ? await env.KSHOT_DB.prepare("SELECT english_name FROM events WHERE slug = ?").bind(slug).first().catch(() => null)
     : null;
-  if (eventRow?.english_name) {
-    sourceResults.push(await fetchKingshotCommandEventSource(eventRow.english_name, slug));
+  if (eventRow?.english_name || slug) {
+    sourceResults.push(await fetchKingshotCommandEventSource(
+      getSafeEnglishEventName(slug, eventRow?.english_name || ""),
+      slug
+    ));
   }
   const normalizedSlug = String(slug || "").toLowerCase();
   if (
@@ -3644,6 +3668,7 @@ async function fetchEventSources(slug, env = null) {
 
 
 const EVENT_ENGLISH_ALIASES = {
+  "alliance-brawl": ["Alliance Brawl Event", "Alliance Brawl"],
   "bear-hunt": ["Bear Trap"],
   "kvk": ["KvK", "SvS", "Kingdom vs Kingdom", "Kingdom of Power"],
   "kingdom-of-power-duel-of-the-elites": ["Duel of the Elites"],
