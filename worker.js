@@ -3488,15 +3488,29 @@ async function fetchKingshotCommandEventSource(eventName, eventSlug = "") {
       const searchData = parseKingshotCommandToolContent(searched);
       const matches = findKingshotCommandMatches(searchData);
       const normalizedTarget = normalizeCommandTitle(candidateName);
+      const getMatchLabel = item => String(
+        item.name || item.title || item.event_name || item.eventName ||
+        item.display_name || item.displayName || item.canonical_name ||
+        item.canonicalName || item.label || ""
+      ).trim();
       const exactMatches = matches.filter(item => {
-        const candidate = normalizeCommandTitle(item.name || item.title || item.event_name || "");
+        const candidate = normalizeCommandTitle(getMatchLabel(item));
         return candidate && candidate === normalizedTarget;
       });
       for (const item of exactMatches) {
         const key = String(item.key ?? item.event_key ?? item.slug ?? item.id ?? "");
         if (key) exactByKey.set(key, item);
       }
-      searchDiagnostics.push({ query: candidateName, matches: exactMatches.length });
+      searchDiagnostics.push({
+        query: candidateName,
+        matches: exactMatches.length,
+        returnedRecordCount: matches.length,
+        returnedNames: matches.slice(0, 8).map(getMatchLabel).filter(Boolean),
+        resultType: Array.isArray(searchData) ? "array" : typeof searchData,
+        resultKeys: searchData && typeof searchData === "object" && !Array.isArray(searchData)
+          ? Object.keys(searchData).slice(0, 20)
+          : [],
+      });
       if (exactByKey.size > 1) break;
     }
     const selected = exactByKey.size === 1 ? [...exactByKey.values()][0] : null;
@@ -5110,6 +5124,7 @@ export default {
           title: item.title || null,
           textLength: Number(item.textLength || item.structuredTextLength || 0),
           error: item.error || null,
+          searchDiagnostics: Array.isArray(item.searchDiagnostics) ? item.searchDiagnostics : undefined,
         })),
         successfulSourceCount: fetched.successfulSources.length,
         elapsedMs: Date.now() - startedAt,
