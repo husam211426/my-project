@@ -3414,7 +3414,7 @@ function findKingshotCommandMatches(value, output = []) {
   return output;
 }
 
-async function fetchKingshotCommandEventSource(eventName) {
+async function fetchKingshotCommandEventSource(eventName, eventSlug = "") {
   const startedAt = Date.now();
   const source = KINGSHOTCOMMAND_MCP_URL;
   try {
@@ -3454,7 +3454,6 @@ async function fetchKingshotCommandEventSource(eventName) {
     if (!queryKey || searchProps[queryKey]?.type !== "string") {
       throw new Error("search_database schema has no recognized string query property.");
     }
-    searchArgs[queryKey] = String(eventName || "").trim();
     const kindKey = Object.keys(searchProps).find(key => /^(kind|type|category)$/i.test(key));
     if (kindKey) {
       const enumValues = searchProps[kindKey]?.enum;
@@ -3467,36 +3466,45 @@ async function fetchKingshotCommandEventSource(eventName) {
     const missingSearch = requiredSearch.filter(key => !Object.prototype.hasOwnProperty.call(searchArgs, key));
     if (missingSearch.length) throw new Error("Unsupported required search_database fields: " + missingSearch.join(", "));
 
-    const searched = await callKingshotCommandMcp({
-      jsonrpc: "2.0", id: 3, method: "tools/call",
-      params: { name: "search_database", arguments: searchArgs },
-    }, negotiatedVersion);
-    const searchData = parseKingshotCommandToolContent(searched);
-    const matches = findKingshotCommandMatches(searchData);
     const normalizeCommandTitle = value => normalizeEventName(value)
-      .replace(/[^a-z0-9\u0600-\u06ff]+/gi, " ")
-      .replace(/\s+/g, " ")
+      .replace(/[^a-z0-9\\u0600-\\u06ff]+/gi, " ")
+      .replace(/\\s+/g, " ")
       .trim();
-    const normalizedTarget = normalizeCommandTitle(eventName);
-    const exactMatches = matches.filter(item => {
-      const candidate = normalizeCommandTitle(item.name || item.title || item.event_name || "");
-      return candidate && candidate === normalizedTarget;
-    });
-    const suffixMatches = matches.filter(item => {
-      const candidate = normalizeCommandTitle(item.name || item.title || item.event_name || "");
-      return candidate && /^(event|guide|level stats)$/.test(candidate.slice(normalizedTarget.length + 1)) &&
-        candidate.startsWith(normalizedTarget + " ");
-    });
-    const selected = exactMatches.length === 1
-      ? exactMatches[0]
-      : exactMatches.length === 0 && suffixMatches.length === 1
-        ? suffixMatches[0]
-        : null;
+    const searchCandidates = [...new Set([
+      String(eventName || "").trim(),
+      ...getEnglishAliasList(eventSlug),
+    ].filter(Boolean))];
+    const exactByKey = new Map();
+    let searchDiagnostics = [];
+    for (const candidateName of searchCandidates) {
+      const candidateArgs = { ...searchArgs, [queryKey]: candidateName };
+      const searched = await callKingshotCommandMcp({
+        jsonrpc: "2.0", id: 3, method: "tools/call",
+        params: { name: "search_database", arguments: candidateArgs },
+      }, negotiatedVersion);
+      const searchData = parseKingshotCommandToolContent(searched);
+      const matches = findKingshotCommandMatches(searchData);
+      const normalizedTarget = normalizeCommandTitle(candidateName);
+      const exactMatches = matches.filter(item => {
+        const candidate = normalizeCommandTitle(item.name || item.title || item.event_name || "");
+        return candidate && candidate === normalizedTarget;
+      });
+      for (const item of exactMatches) {
+        const key = String(item.key ?? item.event_key ?? item.slug ?? item.id ?? "");
+        if (key) exactByKey.set(key, item);
+      }
+      searchDiagnostics.push({ query: candidateName, matches: exactMatches.length });
+      if (exactByKey.size > 1) break;
+    }
+    const selected = exactByKey.size === 1 ? [...exactByKey.values()][0] : null;
     if (!selected) {
       return {
         source, success: false, status: 200, title: "KingshotCommand event database",
         extractedText: "", elapsedMs: Date.now() - startedAt,
-        error: matches.length ? "Search returned ambiguous event matches; no result was selected." : "No matching event was returned by search_database.",
+        error: exactByKey.size > 1
+          ? "Search returned multiple exact event matches across verified aliases; no result was selected."
+          : "No exact event match was returned by search_database for the event name or its known aliases.",
+        searchDiagnostics,
       };
     }
 
@@ -3564,8 +3572,10 @@ async function fetchEventSources(slug, env = null) {
     } catch {}
   }
 
-  const configuredUrls = EVENT_SOURCES.map(source => buildEventPageUrl(source, slug));
-  const pageUrls=[...new Set([...storedUrls,...configuredUrls])];
+  // Use only concrete detail-page URLs discovered and stored during catalog extraction.
+  // Constructing /events/{slug}/ for every host creates false 404s because source URL
+  // patterns differ and canonical slugs may not match a site's native path.
+  const pageUrls = [...new Set(storedUrls)];
   const initialResults=await mapWithConcurrency(pageUrls,4,pageUrl=>fetchEventPage(pageUrl));
   const relatedUrls=[...new Set(initialResults.flatMap(x=>Array.isArray(x.relatedPages)?x.relatedPages:[]))].filter(x=>!pageUrls.includes(x));
   const relatedResults=await mapWithConcurrency(relatedUrls,4,pageUrl=>fetchEventPage(pageUrl));
@@ -3574,7 +3584,7 @@ async function fetchEventSources(slug, env = null) {
     ? await env.KSHOT_DB.prepare("SELECT english_name FROM events WHERE slug = ?").bind(slug).first().catch(() => null)
     : null;
   if (eventRow?.english_name) {
-    sourceResults.push(await fetchKingshotCommandEventSource(eventRow.english_name));
+    sourceResults.push(await fetchKingshotCommandEventSource(eventRow.english_name, slug));
   }
   const normalizedSlug = String(slug || "").toLowerCase();
   if (
