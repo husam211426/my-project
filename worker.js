@@ -3088,6 +3088,169 @@ async function fetchKingshotProKvKSource() {
   }
 }
 
+
+const KINGSHOTCOMMAND_MCP_URL = "https://api.kingshotcommand.com/mcp";
+const KINGSHOTCOMMAND_PROTOCOL_VERSION = "2025-03-26";
+
+async function callKingshotCommandMcp(payload) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
+  try {
+    const response = await fetch(KINGSHOTCOMMAND_MCP_URL, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": KINGSHOTCOMMAND_PROTOCOL_VERSION,
+      },
+      body: JSON.stringify(payload),
+    });
+    const raw = await response.text();
+    if (!response.ok) throw new Error(`KingshotCommand MCP HTTP ${response.status}: ${raw.slice(0, 300)}`);
+    let data;
+    try { data = JSON.parse(raw); }
+    catch { throw new Error("KingshotCommand MCP returned a non-JSON response."); }
+    if (data?.error) throw new Error(data.error.message || "KingshotCommand MCP JSON-RPC error");
+    if (data?.result?.isError) {
+      const message = (data.result.content || []).map(item => item.text || "").join("\\n");
+      throw new Error(message || "KingshotCommand MCP tool reported an error.");
+    }
+    return data?.result ?? null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseKingshotCommandToolContent(result) {
+  const texts = (result?.content || [])
+    .filter(item => item?.type === "text" && typeof item.text === "string")
+    .map(item => item.text.trim())
+    .filter(Boolean);
+  for (const value of texts) {
+    try { return JSON.parse(value); } catch {}
+  }
+  return texts.join("\\n");
+}
+
+function findKingshotCommandMatches(value, output = []) {
+  if (!value || typeof value !== "object") return output;
+  if (Array.isArray(value)) {
+    for (const item of value) findKingshotCommandMatches(item, output);
+    return output;
+  }
+  const key = value.key ?? value.event_key ?? value.slug ?? value.id;
+  if (typeof key === "string" && key.trim()) output.push(value);
+  for (const [name, child] of Object.entries(value)) {
+    if (name !== "matches" && name !== "results" && child && typeof child === "object") {
+      findKingshotCommandMatches(child, output);
+    }
+  }
+  return output;
+}
+
+async function fetchKingshotCommandEventSource(eventName) {
+  const startedAt = Date.now();
+  const source = KINGSHOTCOMMAND_MCP_URL;
+  try {
+    const listed = await callKingshotCommandMcp({
+      jsonrpc: "2.0", id: 1, method: "tools/list", params: {},
+    });
+    const tools = Array.isArray(listed?.tools) ? listed.tools : [];
+    const searchTool = tools.find(tool => tool?.name === "search_database");
+    const getTool = tools.find(tool => tool?.name === "get_event");
+    if (!searchTool?.inputSchema || !getTool?.inputSchema) {
+      throw new Error("Required search_database/get_event schemas were not advertised by tools/list.");
+    }
+
+    const searchSchema = searchTool.inputSchema;
+    const searchProps = searchSchema.properties || {};
+    const searchArgs = {};
+    const queryKey = Object.keys(searchProps).find(key => /^(query|search|name|term)$/i.test(key));
+    if (!queryKey || searchProps[queryKey]?.type !== "string") {
+      throw new Error("search_database schema has no recognized string query property.");
+    }
+    searchArgs[queryKey] = String(eventName || "").trim();
+    const kindKey = Object.keys(searchProps).find(key => /^(kind|type|category)$/i.test(key));
+    if (kindKey) {
+      const enumValues = searchProps[kindKey]?.enum;
+      const eventValue = Array.isArray(enumValues)
+        ? enumValues.find(value => /event/i.test(String(value)))
+        : "events";
+      if (eventValue) searchArgs[kindKey] = eventValue;
+    }
+    const requiredSearch = Array.isArray(searchSchema.required) ? searchSchema.required : [];
+    const missingSearch = requiredSearch.filter(key => !Object.prototype.hasOwnProperty.call(searchArgs, key));
+    if (missingSearch.length) throw new Error("Unsupported required search_database fields: " + missingSearch.join(", "));
+
+    const searched = await callKingshotCommandMcp({
+      jsonrpc: "2.0", id: 2, method: "tools/call",
+      params: { name: "search_database", arguments: searchArgs },
+    });
+    const searchData = parseKingshotCommandToolContent(searched);
+    const matches = findKingshotCommandMatches(searchData);
+    const normalizedTarget = normalizeEventName(eventName);
+    const exactMatch = matches.find(item => {
+      const candidate = normalizeEventName(item.name || item.title || item.event_name || "");
+      return candidate && candidate === normalizedTarget;
+    });
+    const selected = exactMatch || (matches.length === 1 ? matches[0] : null);
+    if (!selected) {
+      return {
+        source, success: false, status: 200, title: "KingshotCommand event database",
+        extractedText: "", elapsedMs: Date.now() - startedAt,
+        error: matches.length ? "Search returned ambiguous event matches; no result was selected." : "No matching event was returned by search_database.",
+      };
+    }
+
+    const eventKey = selected.key ?? selected.event_key ?? selected.slug ?? selected.id;
+    const getSchema = getTool.inputSchema;
+    const getProps = getSchema.properties || {};
+    const keyProperty = Object.keys(getProps).find(key => /(^key$|event.?key|slug|(^|_)id$)/i.test(key));
+    if (!keyProperty || getProps[keyProperty]?.type !== "string") {
+      throw new Error("get_event schema has no recognized string event-key property.");
+    }
+    const getArgs = { [keyProperty]: String(eventKey) };
+    const requiredGet = Array.isArray(getSchema.required) ? getSchema.required : [];
+    const missingGet = requiredGet.filter(key => !Object.prototype.hasOwnProperty.call(getArgs, key));
+    if (missingGet.length) throw new Error("Unsupported required get_event fields: " + missingGet.join(", "));
+
+    const detail = await callKingshotCommandMcp({
+      jsonrpc: "2.0", id: 3, method: "tools/call",
+      params: { name: "get_event", arguments: getArgs },
+    });
+    const detailData = parseKingshotCommandToolContent(detail);
+    const structuredText = [
+      "SOURCE: Kingshot Alliance Command public event database",
+      "EVENT SEARCH MATCH:",
+      JSON.stringify(selected, null, 2),
+      "EVENT DETAILS, REWARDS AND GUIDES:",
+      typeof detailData === "string" ? detailData : JSON.stringify(detailData, null, 2),
+    ].join("\\n\\n");
+    if (!structuredText || structuredText.length < 80) {
+      throw new Error("KingshotCommand event detail response was empty or too short.");
+    }
+    return {
+      source: String(selected.url || selected.page_url || source),
+      success: true,
+      status: 200,
+      title: String(selected.name || selected.title || eventName),
+      textLength: structuredText.length,
+      structuredTextLength: structuredText.length,
+      sourceTextTruncated: structuredText.length > MAX_SOURCE_TEXT,
+      extractedText: structuredText.substring(0, MAX_SOURCE_TEXT),
+      structuredText: structuredText.substring(0, MAX_SOURCE_TEXT),
+      structuredContent: { headings: [{ level: 1, title: String(selected.name || selected.title || eventName) }], tables: [], images: [], sections: [{ type: "p", text: structuredText.substring(0, 12000) }] },
+      elapsedMs: Date.now() - startedAt,
+    };
+  } catch (error) {
+    return {
+      source, success: false, status: 0, title: "KingshotCommand event database",
+      extractedText: "", elapsedMs: Date.now() - startedAt, error: String(error),
+    };
+  }
+}
+
 async function fetchEventSources(slug, env = null) {
   let storedUrls = [];
   if (env?.KSHOT_DB) {
@@ -3107,6 +3270,12 @@ async function fetchEventSources(slug, env = null) {
   const relatedUrls=[...new Set(initialResults.flatMap(x=>Array.isArray(x.relatedPages)?x.relatedPages:[]))].filter(x=>!pageUrls.includes(x));
   const relatedResults=await Promise.all(relatedUrls.map(pageUrl=>fetchEventPage(pageUrl)));
   const sourceResults=[...initialResults,...relatedResults];
+  const eventRow = env?.KSHOT_DB
+    ? await env.KSHOT_DB.prepare("SELECT english_name FROM events WHERE slug = ?").bind(slug).first().catch(() => null)
+    : null;
+  if (eventRow?.english_name) {
+    sourceResults.push(await fetchKingshotCommandEventSource(eventRow.english_name));
+  }
   const normalizedSlug = String(slug || "").toLowerCase();
   if (
     normalizedSlug === "kvk" ||
