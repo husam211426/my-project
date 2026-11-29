@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.12-alliance-brawl-notes-description";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.13-alliance-brawl-evidence-cleanup";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2407,7 +2407,7 @@ function cleanAllianceBrawlGeneralNotes(data) {
 
   // افصل شرط أفضل 20 تحالفاً عن شرط أهلية العضو حتى لا يضيع عند دمج ملاحظات المطابقة.
   const topAllianceNotes = notes
-    .filter(item => /You must be a member of an alliance before matchmaking|Your alliance needs to be ranked among the top alliances by power/i.test(String(item?.evidence || "")))
+    .filter(item => /Your alliance needs to be ranked among the top alliances by power|top\s*20/i.test(String(item?.evidence || "")))
     .map(item => ({
       ...item,
       detail: "يشترط أن يكون التحالف ضمن أفضل 20 تحالفاً في المملكة من حيث القوة للمشاركة في الفعالية.",
@@ -2425,10 +2425,11 @@ function cleanAllianceBrawlGeneralNotes(data) {
   const eligibility = notes.filter(isMatchmakingEligibility);
   const result = notes.filter(item => !isMatchmakingEligibility(item));
   if (topAllianceNotes.length) {
+    // احتفظ بالاقتباس الأصلي من المصدر؛ لا تستبدله بصياغة قد لا تطابق النص المستخرج حرفياً.
     result.push({
       ...topAllianceNotes[0],
-      evidence: "Your alliance needs to be ranked among the top alliances by power in your kingdom (top20!).",
       detail: "يشترط أن يكون التحالف ضمن أفضل 20 تحالفاً في المملكة من حيث القوة للمشاركة في الفعالية.",
+      supportingSources: [...new Set(topAllianceNotes.flatMap(item => [item.source, ...(item.supportingSources || [])]).filter(Boolean))],
     });
   }
   if (eligibility.length) {
@@ -2493,8 +2494,9 @@ function cleanAllianceBrawlSectionQuality(data) {
     const unsupportedHornReward = /Join thousands of players who have mastered the Alliance Brawl/i.test(evidence) &&
       /قرون|أبواق|مكافآت/i.test(detail);
     const incompleteStarCondition = /If your alliance with 10 or more stars claimed victory/i.test(evidence);
-    if (falseDuration || unsupportedHornReward || incompleteStarCondition) stats.generalNotesRemoved++;
-    return !falseDuration && !unsupportedHornReward && !incompleteStarCondition;
+    const irrelevantVideoPromotion = /Watch the full strategy breakdown with timestamps for each stage/i.test(evidence);
+    if (falseDuration || unsupportedHornReward || incompleteStarCondition || irrelevantVideoPromotion) stats.generalNotesRemoved++;
+    return !falseDuration && !unsupportedHornReward && !incompleteStarCondition && !irrelevantVideoPromotion;
   }).map(item => {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
@@ -2503,7 +2505,9 @@ function cleanAllianceBrawlSectionQuality(data) {
     } else if (/Up to 13 Horns/i.test(evidence)) {
       detail = "يتاح توزيع ما يصل إلى 13 بوقاً خلال مواجهات الفعالية.";
     } else if (/Earn horns by winning daily showdowns/i.test(evidence)) {
-      detail = "يكسب التحالف الأبواق من خلال الفوز بالمواجهات اليومية.";
+      detail = "يُمنح التحالف بوقاً عند الفوز بكل مواجهة يومية."; 
+    } else if (/Each daily win awards horns, and the alliance with at least 7 of the 13 available horns wins the match/i.test(evidence)) {
+      detail = "يُمنح التحالف أبواقاً عند الفوز بالمواجهات اليومية، ويفوز التحالف الذي يجمع 7 أبواق على الأقل من أصل 13.";
     } else if (/Stage I: Rise of the City \\(1 Horn\\)/i.test(evidence)) {
       detail = "مواجهة اليوم الأول (صعود المدينة): بوق واحد للتحالف الفائز.";
     } else if (/Stage II: Hero Development \\(2 Horns\\)/i.test(evidence)) {
