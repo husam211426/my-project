@@ -3568,7 +3568,16 @@ async function fetchEventSources(slug, env = null) {
       ).bind(slug).all();
       storedUrls = (stored.results || [])
         .map(row => String(row.source_url || "").trim())
-        .filter(value => /^https?:\/\//i.test(value));
+        .filter(value => {
+          if (!/^https?:\/\//i.test(value)) return false;
+          try {
+            const parsed = new URL(value);
+            return ["http:", "https:"].includes(parsed.protocol) &&
+              !parsed.username && !parsed.password;
+          } catch {
+            return false;
+          }
+        });
     } catch {}
   }
 
@@ -4882,7 +4891,22 @@ export default {
                      updated_at=CURRENT_TIMESTAMP
                  WHERE event_slug = ?`
               ).bind(failure, slug).run();
-              processedEvents.push({ slug, success: false, error: failure });
+              processedEvents.push({
+                slug,
+                success: false,
+                error: failure,
+                sourceDiagnostics: Array.isArray(detailResult?.sourceResults)
+                  ? detailResult.sourceResults.map(item => ({
+                      source: item.source || null,
+                      success: Boolean(item.success),
+                      status: Number(item.status || 0),
+                      title: item.title || null,
+                      textLength: Number(item.textLength || 0),
+                      error: item.error || null,
+                    }))
+                  : [],
+                analysisStage: detailResult?.stage || null,
+              });
             }
           } catch (error) {
             const failure = String(error).slice(0, 1000);
