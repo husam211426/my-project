@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.11-alliance-brawl-section-quality";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.12-alliance-brawl-notes-description";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2401,13 +2401,21 @@ function cleanAllianceBrawlGeneralNotes(data) {
   if (!Array.isArray(data.generalNotes)) return 0;
   const before = data.generalNotes.length;
   const notes = data.generalNotes.filter(item => {
-    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
-    return !/If your alliance with\s+\d+ or more stars claimed victory;?.{0,100}All Missions from Day/i.test(evidence);
+    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    return !/If your alliance with\\s+\\d+ or more stars claimed victory;?.{0,100}All Missions from Day/i.test(evidence);
   });
+
+  // افصل شرط أفضل 20 تحالفاً عن شرط أهلية العضو حتى لا يضيع عند دمج ملاحظات المطابقة.
+  const topAllianceNotes = notes
+    .filter(item => /You must be a member of an alliance before matchmaking|Your alliance needs to be ranked among the top alliances by power/i.test(String(item?.evidence || "")))
+    .map(item => ({
+      ...item,
+      detail: "يشترط أن يكون التحالف ضمن أفضل 20 تحالفاً في المملكة من حيث القوة للمشاركة في الفعالية.",
+    }));
   const isMatchmakingEligibility = item => {
-    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
+    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
     const detail = String(item?.detail || "");
-    return /Only governors? who remain in the alliance.{0,180}matchmaking phase begins/i.test(evidence) ||
+    return /You must be a member of an alliance before matchmaking|Only governors? who remain in the alliance.{0,180}matchmaking phase begins/i.test(evidence) ||
       /Governors in the alliance at the start of the event matchmaking can earn points/i.test(evidence) ||
       /Only governors? in the alliance at the moment the matchmaking phase starts/i.test(evidence) ||
       /يشترط للمشاركة واحتساب النقاط والظهور في الترتيب/.test(detail) ||
@@ -2416,6 +2424,13 @@ function cleanAllianceBrawlGeneralNotes(data) {
   };
   const eligibility = notes.filter(isMatchmakingEligibility);
   const result = notes.filter(item => !isMatchmakingEligibility(item));
+  if (topAllianceNotes.length) {
+    result.push({
+      ...topAllianceNotes[0],
+      evidence: "Your alliance needs to be ranked among the top alliances by power in your kingdom (top20!).",
+      detail: "يشترط أن يكون التحالف ضمن أفضل 20 تحالفاً في المملكة من حيث القوة للمشاركة في الفعالية.",
+    });
+  }
   if (eligibility.length) {
     const sources = [...new Set(eligibility.flatMap(item =>
       [item.source, ...(item.supportingSources || [])]
@@ -2432,7 +2447,6 @@ function cleanAllianceBrawlGeneralNotes(data) {
   data.generalNotes = deduplicateInfoItems(result);
   return before - data.generalNotes.length;
 }
-
 
 function translateAllianceBrawlGeneralNote(item) {
   const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
@@ -2483,7 +2497,20 @@ function cleanAllianceBrawlSectionQuality(data) {
   }).map(item => {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
-    if (/It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
+    if (/You must be a member of an alliance before matchmaking|Your alliance needs to be ranked among the top alliances by power/i.test(evidence)) {
+      detail = "يشترط أن يكون التحالف ضمن أفضل 20 تحالفاً في المملكة من حيث القوة للمشاركة في الفعالية.";
+    } else if (/Up to 13 Horns/i.test(evidence)) {
+      detail = "يتاح توزيع ما يصل إلى 13 بوقاً خلال مواجهات الفعالية.";
+    } else if (/Earn horns by winning daily showdowns/i.test(evidence)) {
+      detail = "يكسب التحالف الأبواق من خلال الفوز بالمواجهات اليومية.";
+    } else if (/Stage I: Rise of the City \\(1 Horn\\)/i.test(evidence)) {
+      detail = "مواجهة اليوم الأول (صعود المدينة): بوق واحد للتحالف الفائز.";
+    } else if (/Stage II: Hero Development \\(2 Horns\\)/i.test(evidence)) {
+      detail = "مواجهة اليوم الثاني (تطوير الأبطال): بوقان للتحالف الفائز.";
+    } else if (/If your alliance with 10 or more stars claimed victory/i.test(evidence)) {
+      stats.generalNotesRemoved++;
+      return false;
+    } else if (/It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
       detail = "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس.";
     } else if (/The goal is to outscore the opposing alliance across each day and overall/i.test(evidence)) {
       detail = "الهدف هو جمع نقاط أكثر من التحالف المنافس يومياً وفي إجمالي الفعالية، عبر إكمال أكبر عدد ممكن من أهدافها.";
@@ -2566,9 +2593,15 @@ function buildGroundedEventDescription(data, slug, sourceParts) {
       .concat(Array.isArray(data.rankingRewards) ? data.rankingRewards : [])
       .some(item => /alliance ranking|star rating|victorious alliance|winning/i.test(String(item.evidence || "")));
     if (hasVerifiedScoring) {
-      return hasVerifiedOutcomeRewards
-        ? "مواجهة التحالف فعالية تنافسية بين تحالفين، تجمع فيها النقاط عبر أنشطة متنوعة مثل تطوير المباني وتسريع الأعمال وجمع الموارد وتدريب الجنود ومواجهة الوحوش. وترتبط المكافآت بأداء التحالف ونتيجة المواجهة."
-        : "مواجهة التحالف فعالية تنافسية تعتمد على جمع النقاط عبر أنشطة متنوعة مثل تطوير المباني وتسريع الأعمال وجمع الموارد وتدريب الجنود ومواجهة الوحوش.";
+      const sixThemedDays = (sourceParts || []).some(part =>
+        sourcePartContainsEvidence(part, "Six themed days over 6.5 days, alliance against alliance")
+      );
+      const rewardContext = hasVerifiedOutcomeRewards
+        ? "وتُمنح مكافآت إضافية لأفضل المساهمين، مع مكافآت أعلى للتحالف المنتصر."
+        : "وتعتمد نتيجة المواجهة على أداء التحالفين ومجموع النقاط.";
+      return sixThemedDays
+        ? "مواجهة التحالف منافسة بين تحالفين تمتد 6.5 أيام، وتتضمن ستة أيام من المهام اليومية المتغيرة. يجمع اللاعبون النقاط عبر أنشطة مثل تطوير المباني وتسريع البناء والبحث والتدريب وجمع الموارد وتدريب الحيوانات الأليفة ومواجهة الوحوش، وتُضاف النقاط إلى رصيد التحالف. " + rewardContext
+        : "مواجهة التحالف منافسة بين تحالفين، يجمع اللاعبون خلالها النقاط عبر أنشطة متنوعة تشمل التطوير والتسريعات وجمع الموارد وتدريب الجنود ومواجهة الوحوش. " + rewardContext;
     }
   }
 
