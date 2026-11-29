@@ -4150,138 +4150,7 @@ function findBestDatabaseEventMatch(inputName, candidates) {
   return ranked[0];
 }
 
-export default {
-  async scheduled(controller, env, ctx) {
-    const DAILY_CRON = "0 0 * * *";
-    const DAILY_SOURCE_CHECK_LIMIT = 5;
-    const DAILY_ANALYSIS_LIMIT = 2;
-
-    if (controller.cron !== DAILY_CRON) {
-      console.log("Ignored unexpected cron expression:", controller.cron);
-      return;
-    }
-    if (!env.KSHOT_DB || !env.SYNC_SECRET) {
-      throw new Error("Daily sync requires KSHOT_DB and SYNC_SECRET.");
-    }
-
-    const workerBaseUrlRaw = String(
-      env.WORKER_PUBLIC_URL ||
-      "https://raspy-surf-714e.husam211426.workers.dev"
-    );
-    const workerBaseUrl = workerBaseUrlRaw.endsWith("/")
-      ? workerBaseUrlRaw.slice(0, -1)
-      : workerBaseUrlRaw;
-    const authHeaders = {
-      "Authorization": `Bearer ${env.SYNC_SECRET}`,
-      "Content-Type": "application/json",
-    };
-
-    const catalogResponse = await fetch(`${workerBaseUrl}/sync-events`, {
-      method: "POST",
-      headers: authHeaders,
-    });
-    if (!catalogResponse.ok) {
-      const errorText = await catalogResponse.text();
-      throw new Error(`Daily catalog sync failed (${catalogResponse.status}): ${errorText.slice(0, 500)}`);
-    }
-
-    await env.KSHOT_DB.prepare(
-      `UPDATE event_sync_queue
-       SET status = 'pending', updated_at = CURRENT_TIMESTAMP
-       WHERE status = 'processing'
-         AND last_attempt_at < datetime('now', '-1 day')`
-    ).run();
-
-    // Rotate through previously analyzed events and compare compact source hashes.
-    const checkTasks=await env.KSHOT_DB.prepare(`SELECT e.slug FROM events e INNER JOIN event_details d ON d.event_slug=e.slug LEFT JOIN event_sources s ON s.event_slug=e.slug GROUP BY e.slug ORDER BY MAX(COALESCE(s.last_checked_at,e.updated_at,'1970-01-01 00:00:00')) ASC,e.slug ASC LIMIT ${DAILY_SOURCE_CHECK_LIMIT}`).all();
-    let sourceChecks=0;
-    for(const checkTask of (checkTasks.results||[])){
-      try{const r=await fetch(`${workerBaseUrl}/internal/check-event-sources`,{method:"POST",headers:authHeaders,body:JSON.stringify({slug:String(checkTask.slug)})});
-        if(!r.ok)console.log("Daily source check failed:",checkTask.slug,r.status);else sourceChecks++;
-      }catch(error){console.log("Daily source check error:",checkTask.slug,String(error));}
-    }
-
-    let processed = 0;
-    while (processed < DAILY_ANALYSIS_LIMIT) {
-      const task = await env.KSHOT_DB.prepare(
-        `SELECT event_slug
-         FROM event_sync_queue
-         WHERE status IN ('pending', 'retry')
-           AND (next_attempt_at IS NULL OR next_attempt_at <= CURRENT_TIMESTAMP)
-         ORDER BY priority ASC, created_at ASC
-         LIMIT 1`
-      ).first();
-      if (!task?.event_slug) break;
-
-      const slug = String(task.event_slug);
-      const claim = await env.KSHOT_DB.prepare(
-        `UPDATE event_sync_queue
-         SET status = 'processing',
-             attempts = attempts + 1,
-             last_attempt_at = CURRENT_TIMESTAMP,
-             updated_at = CURRENT_TIMESTAMP
-         WHERE event_slug = ?
-           AND status IN ('pending', 'retry')
-           AND (next_attempt_at IS NULL OR next_attempt_at <= CURRENT_TIMESTAMP)`
-      ).bind(slug).run();
-
-      if (!claim.meta?.changes) continue;
-
-      try {
-        const detailResponse = await fetch(
-          `${workerBaseUrl}/extract-event-details?slug=${encodeURIComponent(slug)}&refresh=true`,
-          { headers: authHeaders }
-        );
-        const detailResult = await detailResponse.json();
-        if (!detailResponse.ok || !detailResult?.success || !detailResult?.databaseSave?.saved) {
-          const failure = String(
-            detailResult?.analysisError ||
-            detailResult?.databaseSaveError ||
-            detailResult?.error ||
-            `HTTP ${detailResponse.status}`
-          ).slice(0, 1000);
-          await env.KSHOT_DB.prepare(
-            `UPDATE event_sync_queue
-             SET status = CASE WHEN attempts >= 3 THEN 'needs_review' ELSE 'retry' END,
-                 last_error = ?,
-                 next_attempt_at = CASE WHEN attempts >= 3 THEN NULL ELSE datetime('now', '+1 day') END,
-                 updated_at = CURRENT_TIMESTAMP
-             WHERE event_slug = ?`
-          ).bind(failure, slug).run();
-        } else if (
-          detailResult?.databaseSave?.validationComplete === true &&
-          detailResult?.databaseSave?.preservedPreviousAnalysis !== true
-        ) {
-          await env.KSHOT_DB.prepare(
-            `UPDATE event_sync_queue
-             SET status = CASE WHEN status = 'processing' THEN 'completed' ELSE status END,
-                 last_error = NULL,
-                 next_attempt_at = NULL,
-                 updated_at = CURRENT_TIMESTAMP
-             WHERE event_slug = ?`
-          ).bind(slug).run();
-        }
-      } catch (error) {
-        await env.KSHOT_DB.prepare(
-          `UPDATE event_sync_queue
-           SET status = CASE WHEN attempts >= 3 THEN 'needs_review' ELSE 'retry' END,
-               last_error = ?,
-               next_attempt_at = CASE WHEN attempts >= 3 THEN NULL ELSE datetime('now', '+1 day') END,
-               updated_at = CURRENT_TIMESTAMP
-           WHERE event_slug = ?`
-        ).bind(String(error).slice(0, 1000), slug).run();
-      }
-      processed++;
-    }
-
-    console.log("Daily Kingshot sync finished:", {
-      catalogStatus: catalogResponse.status,
-      sourceChecks,
-      analysesAttempted: processed,
-    });
-  },
-
-  async fetch(request, env) {
+async function handleWorkerFetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -4867,7 +4736,13 @@ export default {
         if(refreshCatalog===null)refreshCatalog=Number(current?.total||0)===0;
         let catalogResult=null;
         if(refreshCatalog){
-          const catalogResponse=await fetch(new URL("/sync-events",request.url),{method:"POST",headers:{"Authorization":`Bearer ${env.SYNC_SECRET}`}});
+          const catalogResponse = await handleWorkerFetch(
+            new Request("https://internal.kingshot.local/sync-events", {
+              method: "POST",
+              headers: { "Authorization": `Bearer ${env.SYNC_SECRET}` },
+            }),
+            env
+          );
           catalogResult=await catalogResponse.json().catch(()=>null);
           if(!catalogResponse.ok||!catalogResult?.success)return jsonResponse({success:false,stage:"CATALOG_SYNC",error:catalogResult?.error||`Catalog sync failed: HTTP ${catalogResponse.status}`,catalogResult,elapsedMs:Date.now()-startedAt},502);
         }
@@ -4916,9 +4791,12 @@ export default {
 
           attempted++;
           try {
-            const detailResponse = await fetch(
-              new URL(`/extract-event-details?slug=${encodeURIComponent(slug)}&refresh=true`, request.url),
-              { headers: { "Authorization": `Bearer ${env.SYNC_SECRET}` } }
+            const detailResponse = await handleWorkerFetch(
+              new Request(
+                `https://internal.kingshot.local/extract-event-details?slug=${encodeURIComponent(slug)}&refresh=true`,
+                { headers: { "Authorization": `Bearer ${env.SYNC_SECRET}` } }
+              ),
+              env
             );
             const detailContentType = detailResponse.headers.get("content-type") || "";
             const detailRawBody = await detailResponse.text();
@@ -5369,5 +5247,150 @@ export default {
       success: false,
       error: "Endpoint not found",
     }, 404);
+}
+
+export default {
+  async scheduled(controller, env, ctx) {
+    const DAILY_CRON = "0 0 * * *";
+    const DAILY_SOURCE_CHECK_LIMIT = 5;
+    const DAILY_ANALYSIS_LIMIT = 2;
+
+    if (controller.cron !== DAILY_CRON) {
+      console.log("Ignored unexpected cron expression:", controller.cron);
+      return;
+    }
+    if (!env.KSHOT_DB || !env.SYNC_SECRET) {
+      throw new Error("Daily sync requires KSHOT_DB and SYNC_SECRET.");
+    }
+
+    const authHeaders = {
+      "Authorization": `Bearer ${env.SYNC_SECRET}`,
+      "Content-Type": "application/json",
+    };
+
+    const catalogResponse = await handleWorkerFetch(
+      new Request("https://internal.kingshot.local/sync-events", {
+        method: "POST",
+        headers: authHeaders,
+      }),
+      env
+    );
+    if (!catalogResponse.ok) {
+      const errorText = await catalogResponse.text();
+      throw new Error(`Daily catalog sync failed (${catalogResponse.status}): ${errorText.slice(0, 500)}`);
+    }
+
+    await env.KSHOT_DB.prepare(
+      `UPDATE event_sync_queue
+       SET status = 'pending', updated_at = CURRENT_TIMESTAMP
+       WHERE status = 'processing'
+         AND last_attempt_at < datetime('now', '-1 day')`
+    ).run();
+
+    // Rotate through previously analyzed events and compare compact source hashes.
+    const checkTasks=await env.KSHOT_DB.prepare(`SELECT e.slug FROM events e INNER JOIN event_details d ON d.event_slug=e.slug LEFT JOIN event_sources s ON s.event_slug=e.slug GROUP BY e.slug ORDER BY MAX(COALESCE(s.last_checked_at,e.updated_at,'1970-01-01 00:00:00')) ASC,e.slug ASC LIMIT ${DAILY_SOURCE_CHECK_LIMIT}`).all();
+    let sourceChecks=0;
+    for(const checkTask of (checkTasks.results||[])){
+      try {
+        const r = await handleWorkerFetch(
+          new Request("https://internal.kingshot.local/internal/check-event-sources", {
+            method: "POST",
+            headers: authHeaders,
+            body: JSON.stringify({ slug: String(checkTask.slug) }),
+          }),
+          env
+        );
+        if (!r.ok) console.log("Daily source check failed:", checkTask.slug, r.status);
+        else sourceChecks++;
+      } catch (error) {
+        console.log("Daily source check error:", checkTask.slug, String(error));
+      }
+    }
+
+    let processed = 0;
+    while (processed < DAILY_ANALYSIS_LIMIT) {
+      const task = await env.KSHOT_DB.prepare(
+        `SELECT event_slug
+         FROM event_sync_queue
+         WHERE status IN ('pending', 'retry')
+           AND (next_attempt_at IS NULL OR next_attempt_at <= CURRENT_TIMESTAMP)
+         ORDER BY priority ASC, created_at ASC
+         LIMIT 1`
+      ).first();
+      if (!task?.event_slug) break;
+
+      const slug = String(task.event_slug);
+      const claim = await env.KSHOT_DB.prepare(
+        `UPDATE event_sync_queue
+         SET status = 'processing',
+             attempts = attempts + 1,
+             last_attempt_at = CURRENT_TIMESTAMP,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE event_slug = ?
+           AND status IN ('pending', 'retry')
+           AND (next_attempt_at IS NULL OR next_attempt_at <= CURRENT_TIMESTAMP)`
+      ).bind(slug).run();
+
+      if (!claim.meta?.changes) continue;
+
+      try {
+        const detailResponse = await handleWorkerFetch(
+          new Request(
+            `https://internal.kingshot.local/extract-event-details?slug=${encodeURIComponent(slug)}&refresh=true`,
+            { headers: authHeaders }
+          ),
+          env
+        );
+        const detailResult = await detailResponse.json();
+        if (!detailResponse.ok || !detailResult?.success || !detailResult?.databaseSave?.saved) {
+          const failure = String(
+            detailResult?.analysisError ||
+            detailResult?.databaseSaveError ||
+            detailResult?.error ||
+            `HTTP ${detailResponse.status}`
+          ).slice(0, 1000);
+          await env.KSHOT_DB.prepare(
+            `UPDATE event_sync_queue
+             SET status = CASE WHEN attempts >= 3 THEN 'needs_review' ELSE 'retry' END,
+                 last_error = ?,
+                 next_attempt_at = CASE WHEN attempts >= 3 THEN NULL ELSE datetime('now', '+1 day') END,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE event_slug = ?`
+          ).bind(failure, slug).run();
+        } else if (
+          detailResult?.databaseSave?.validationComplete === true &&
+          detailResult?.databaseSave?.preservedPreviousAnalysis !== true
+        ) {
+          await env.KSHOT_DB.prepare(
+            `UPDATE event_sync_queue
+             SET status = CASE WHEN status = 'processing' THEN 'completed' ELSE status END,
+                 last_error = NULL,
+                 next_attempt_at = NULL,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE event_slug = ?`
+          ).bind(slug).run();
+        }
+      } catch (error) {
+        await env.KSHOT_DB.prepare(
+          `UPDATE event_sync_queue
+           SET status = CASE WHEN attempts >= 3 THEN 'needs_review' ELSE 'retry' END,
+               last_error = ?,
+               next_attempt_at = CASE WHEN attempts >= 3 THEN NULL ELSE datetime('now', '+1 day') END,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE event_slug = ?`
+        ).bind(String(error).slice(0, 1000), slug).run();
+      }
+      processed++;
+    }
+
+    console.log("Daily Kingshot sync finished:", {
+      catalogStatus: catalogResponse.status,
+      sourceChecks,
+      analysesAttempted: processed,
+    });
+  },
+
+  async fetch(request, env) {
+    return handleWorkerFetch(request, env);
   },
 };
