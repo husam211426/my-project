@@ -3647,11 +3647,10 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
       const sourceName = String(page?.sourceName || new URL(sourceUrl).origin);
       await env.KSHOT_DB.prepare(
         `INSERT INTO event_sources (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
-         VALUES (?, ?, ?, NULL, ?, CURRENT_TIMESTAMP)
+         VALUES (?, ?, ?, NULL, ?, NULL)
          ON CONFLICT(event_slug, source_url) DO UPDATE SET
            source_name = excluded.source_name,
-           evidence_json = excluded.evidence_json,
-           last_checked_at = CURRENT_TIMESTAMP`
+           evidence_json = excluded.evidence_json`
       ).bind(slug, sourceName, sourceUrl, JSON.stringify({
         catalogTitle: englishName,
         catalogUrl: sourceUrl,
