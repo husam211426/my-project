@@ -88,12 +88,12 @@ const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
 const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v8-vision";
-const MAX_VISION_IMAGES_PER_EVENT = 2;
+const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
 const VISION_AI_TIMEOUT_MS = 22000;
 const MAX_EVENT_ANALYSIS_TOKENS = 3000;
-const MAX_ANALYSIS_CHUNK_CHARS = 12000;
+const MAX_ANALYSIS_CHUNK_CHARS = 22000;
 
 const INFO_ARRAY_KEYS = [
   "tasks",
@@ -3496,7 +3496,9 @@ async function fetchKingshotCommandEventSource(eventName, eventSlug = "") {
       .trim();
     const searchCandidates = [...new Set([
       String(eventName || "").trim(),
-      ...getEnglishAliasList(eventSlug),
+      // MCP is an optional supplemental source. Keep this to one canonical
+      // query per invocation so source retrieval and AI analysis retain quota.
+
     ].filter(Boolean))];
     const exactByKey = new Map();
     let searchDiagnostics = [];
