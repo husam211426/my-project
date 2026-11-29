@@ -3148,6 +3148,12 @@ async function callKingshotCommandMcp(payload) {
 }
 
 function parseKingshotCommandToolContent(result) {
+  if (result?.structuredContent && typeof result.structuredContent === "object") {
+    return result.structuredContent;
+  }
+  if (result?.data && typeof result.data === "object") {
+    return result.data;
+  }
   const texts = (result?.content || [])
     .filter(item => item?.type === "text" && typeof item.text === "string")
     .map(item => item.text.trim())
