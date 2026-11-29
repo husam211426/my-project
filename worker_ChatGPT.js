@@ -1549,11 +1549,11 @@ return [...found.values()].sort((a,b)=>Number(a.type)-Number(b.type)||a.number-b
 function extractAllianceBrawlRankingRewards(sourceParts){
 const out=[];
 const patterns=[
-  /(?:with|when|if)\\s+at\\s+least\\s+300,000\\s+personal\\s+points[\\s\\S]{0,260}?20,000,000\\s+alliance\\s+points[\\s\\S]{0,220}?(?:top\\s+50|50\\s+top)[\\s\\S]{0,180}?ranking\\s+rewards[\\s\\S]{0,220}?(?:winning\\s+alliance|star\\s+rating)[^.!?]{0,100}[.!?]?/i,
-  /(?:top\\s+50|50\\s+top)[^.!?]{0,180}?(?:ranking\\s+rewards|rank\\s+rewards)[^.!?]{0,180}?(?:winning\\s+alliance|star\\s+rating)[^.!?]{0,100}[.!?]?/i
+  /(?:with|when|if)\s+at\s+least\s+300,000\s+personal\s+points[\s\S]{0,260}?20,000,000\s+alliance\s+points[\s\S]{0,220}?(?:top\s+50|50\s+top)[\s\S]{0,180}?ranking\s+rewards[\s\S]{0,220}?(?:winning\s+alliance|star\s+rating)[^.!?]{0,100}[.!?]?/i,
+  /(?:top\s+50|50\s+top)[^.!?]{0,180}?(?:ranking\s+rewards|rank\s+rewards)[^.!?]{0,180}?(?:winning\s+alliance|star\s+rating)[^.!?]{0,100}[.!?]?/i
 ];
 for(const part of sourceParts||[]){
-  const raw=String(part.structuredText||part.text||"").replace(/\\s+/g," ");
+  const raw=String(part.structuredText||part.text||"").replace(/\s+/g," ");
   for(const pattern of patterns){
     const match=raw.match(pattern);
     if(!match)continue;
