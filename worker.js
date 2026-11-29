@@ -3474,11 +3474,13 @@ async function fetchKingshotCommandEventSource(eventName) {
     if (!structuredText || structuredText.length < 80) {
       throw new Error("KingshotCommand event detail response was empty or too short.");
     }
+    const contentHash = await hashTextSha256(structuredText);
     return {
       source: String(selected.url || selected.page_url || source),
       success: true,
       status: 200,
       title: String(selected.name || selected.title || eventName),
+      contentHash,
       textLength: structuredText.length,
       structuredTextLength: structuredText.length,
       sourceTextTruncated: structuredText.length > MAX_SOURCE_TEXT,
