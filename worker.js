@@ -3578,7 +3578,7 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
     const arabicAliases = getArabicAliasList(slug);
     const arabicName = arabicAliases[0] || null;
 
-    await env.KSHOT_DB.prepare(
+    const eventWrite = await env.KSHOT_DB.prepare(
       `INSERT INTO events (slug, english_name, arabic_name, description, duration, verified, status, updated_at)
        VALUES (?, ?, ?, NULL, NULL, 0, 'pending', CURRENT_TIMESTAMP)
        ON CONFLICT(slug) DO UPDATE SET
@@ -3588,7 +3588,7 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
        WHERE events.english_name <> excluded.english_name
           OR (events.arabic_name IS NULL AND excluded.arabic_name IS NOT NULL)`
     ).bind(slug, englishName, arabicName).run();
-    eventsUpdated++;
+    if (Number(eventWrite.meta?.changes || 0) > 0) eventsUpdated++;
 
     await env.KSHOT_DB.prepare(
       `INSERT INTO event_sync_queue
