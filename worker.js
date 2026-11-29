@@ -4059,7 +4059,7 @@ export default {
     ).run();
 
     // Rotate through previously analyzed events and compare compact source hashes.
-    const checkTasks=await env.KSHOT_DB.prepare(`SELECT e.slug FROM events e INNER JOIN event_details d ON d.event_slug=e.slug LEFT JOIN event_sources s ON s.event_slug=e.slug GROUP BY e.slug ORDER BY MAX(COALESCE(s.last_checked_at,'1970-01-01 00:00:00')) ASC,e.slug ASC LIMIT ${DAILY_SOURCE_CHECK_LIMIT}`).all();
+    const checkTasks=await env.KSHOT_DB.prepare(`SELECT e.slug FROM events e INNER JOIN event_details d ON d.event_slug=e.slug LEFT JOIN event_sources s ON s.event_slug=e.slug GROUP BY e.slug ORDER BY MAX(COALESCE(s.last_checked_at,e.updated_at,'1970-01-01 00:00:00')) ASC,e.slug ASC LIMIT ${DAILY_SOURCE_CHECK_LIMIT}`).all();
     let sourceChecks=0;
     for(const checkTask of (checkTasks.results||[])){
       try{const r=await fetch(`${workerBaseUrl}/internal/check-event-sources`,{method:"POST",headers:authHeaders,body:JSON.stringify({slug:String(checkTask.slug)})});
