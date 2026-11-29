@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.9-general-notes-evidence-cleanup";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.10-matchmaking-note-consolidation";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2400,43 +2400,39 @@ function extractDurationFromSources(sourceParts) {
 function cleanAllianceBrawlGeneralNotes(data) {
   if (!Array.isArray(data.generalNotes)) return 0;
   const before = data.generalNotes.length;
-  const ambiguousStarEvidence = /If your alliance with\s+\d+ or more stars claimed victory;?.{0,100}All Missions from Day/i;
-  const notes = data.generalNotes.filter(item =>
-    !ambiguousStarEvidence.test(String(item?.evidence || "").replace(/\s+/g, " ").trim())
-  );
-  const canonicalEligibilityIndex = notes.findIndex(item =>
-    /يشترط للمشاركة الانضمام إلى التحالف قبل بدء المطابقة/.test(String(item?.detail || "")) &&
-    /أفضل 20 تحالفاً/.test(String(item?.detail || ""))
-  );
-  if (canonicalEligibilityIndex >= 0) {
-    const canonical = notes[canonicalEligibilityIndex];
-    const redundantTop20 = [];
-    for (let i = notes.length - 1; i >= 0; i--) {
-      if (i === canonicalEligibilityIndex) continue;
-      const item = notes[i];
-      const evidence = String(item?.evidence || "");
-      const detail = String(item?.detail || "");
-      const isTop20Only =
-        /top\s*20|top alliances by power/i.test(evidence) ||
-        /أفضل التحالفات في المملكة|أفضل 20 تحالفاً/.test(detail);
-      const isStandaloneTop20 = isTop20Only &&
-        !/before matchmaking|before the event|participat|points|leaderboard/i.test(evidence);
-      if (isStandaloneTop20) {
-        redundantTop20.push(item);
-        notes.splice(i, 1);
-      }
-    }
-    if (redundantTop20.length) {
-      canonical.supportingSources = [...new Set([
-        canonical.source,
-        ...(canonical.supportingSources || []),
-        ...redundantTop20.flatMap(item => [item.source, ...(item.supportingSources || [])]),
-      ].filter(Boolean))];
-    }
+  const notes = data.generalNotes.filter(item => {
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
+    return !/If your alliance with\s+\d+ or more stars claimed victory;?.{0,100}All Missions from Day/i.test(evidence);
+  });
+  const isMatchmakingEligibility = item => {
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
+    const detail = String(item?.detail || "");
+    return /Only governors? who remain in the alliance.{0,180}matchmaking phase begins/i.test(evidence) ||
+      /Governors in the alliance at the start of the event matchmaking can earn points/i.test(evidence) ||
+      /Only governors? in the alliance at the moment the matchmaking phase starts/i.test(evidence) ||
+      /يشترط للمشاركة واحتساب النقاط والظهور في الترتيب/.test(detail) ||
+      /يجب على الحكام البقاء في التحالف الذي يرغبون في المشاركة فيه/.test(detail) ||
+      /لا يمكن للمعنيين الذين يلتحقون بعد ذلك المشاركة في مواجهة التحالف/.test(detail);
+  };
+  const eligibility = notes.filter(isMatchmakingEligibility);
+  const result = notes.filter(item => !isMatchmakingEligibility(item));
+  if (eligibility.length) {
+    const sources = [...new Set(eligibility.flatMap(item =>
+      [item.source, ...(item.supportingSources || [])]
+    ).filter(Boolean))];
+    const best = eligibility.find(item =>
+      /Governors in the alliance at the start of the event matchmaking can earn points/i.test(String(item.evidence || ""))
+    ) || eligibility[0];
+    result.push({
+      ...best,
+      detail: "يشترط للمشاركة واحتساب النقاط أن يكون الحاكم عضواً في التحالف عند بدء مرحلة المطابقة، الساعة 23:00 بالتوقيت العالمي يوم الأحد. ولا تُحتسب نقاط من ينضم بعد بدء المطابقة.",
+      supportingSources: sources,
+    });
   }
-  data.generalNotes = deduplicateInfoItems(notes);
+  data.generalNotes = deduplicateInfoItems(result);
   return before - data.generalNotes.length;
 }
+
 
 function translateAllianceBrawlGeneralNote(item) {
   const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
