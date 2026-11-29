@@ -15,6 +15,7 @@ const EVENT_SOURCES = [
   "https://ks-toolkit.com/data/events/",
   "https://kingshotmastery.com/events",
   "https://kingshot.net/events",
+  "https://kingshotwin.com/events/",
 ];
 
 const EVENT_NAME_ALIASES = {
@@ -158,6 +159,72 @@ function nameFromSlug(slug) {
   ).replace(/\b[a-z]/g, letter => letter.toUpperCase());
 }
 
+
+const HELP_CENTER_EVENT_SECTIONS=new Set(["viking-vengeance","alliance-championship","castle-battle","cesares-fury","buccaneer-bounty","call-of-the-sovereign","mystic-divination","champagne-fair","fishing-tournament","alliance-brawl","merchant-empire","kingdom-of-power","kingdom-feast-2025","tri-alliance-clash","halloween-party-2025","thanksgiving-events-2025","mystic-trial","flamedragon-tyrant","treasure-raiders","swordland-summit-league","oasis-island","blizzard-brawl","fantasy-theater","kingdom-of-power-duel-of-the-elites","alchemy-junction","brew-workshop","finders-fortune"]);
+const MOBALYST_EVENT_GUIDES={"viking-vengeance":["Viking Vengeance","viking-vengeance"],"alliance-championship":["Alliance Championship","alliance-championship"],"events-guide":["Tri-Alliance Clash","tri-alliance-clash"],"swordland-summit-league":["Swordland Summit League","swordland-summit-league"],"swordland-showdown":["Swordland Showdown","swordland-showdown"],"kvk":["Kingdom of Power (KvK)","kvk"],"strongest-governor":["Strongest Governor","strongest-governor"],"castle-battle":["Castle Battle","castle-battle"],"mystic-trial":["Mystic Trial","mystic-trial"],"blizzard-brawl":["Blizzard Brawl","blizzard-brawl"],"bear-hunt":["Bear Hunt","bear-hunt"]};
+const KINGSHOT_GUIDE_EVENT_PAGES={"brew-workshop-kingshot":["Brew Workshop","brew-workshop"],"kingshot-fantasy-theater-event-guide":["Fantasy Theater","fantasy-theater"],"kingshot-blizzard-brawl-guide":["Blizzard Brawl","blizzard-brawl"],"kingshot-swordland-summit-league":["Swordland Summit League","swordland-summit-league"],"kingshot-windward-voyage-guide":["Windward Voyage","windward-voyage"],"kingshot-easter-event-guide":["Easter Event","easter-event"],"kingshot-flamedragon-tyrant-guide":["Flamedragon Tyrant","flamedragon-tyrant"],"kingshot-bear-event-guide-2026":["Bear Hunt","bear-hunt"],"kingdom-of-romance-kingshot-guide":["Kingdom of Romance","kingdom-of-romance"],"kingshot-forsaken-temple-guide":["Forsaken Temple","forsaken-temple"],"kingshot-mystic-divination-event-guide":["Mystic Divination","mystic-divination"],"mystic-trial-event":["Mystic Trial","mystic-trial"],"kingshot-mystical-trial":["Mystic Trial","mystic-trial"],"kingshot-swordland-showdown":["Swordland Showdown","swordland-showdown"],"kingshot-castle-battle":["Castle Battle","castle-battle"],"tri-alliance-clash-kingshot":["Tri-Alliance Clash","tri-alliance-clash"],"kingshot-kvk-event":["Kingdom of Power (KvK)","kvk"],"kingshot-champagne-fair-event":["Champagne Fair","champagne-fair"],"kingshort-bear-hunt-rally-host-heroes":["Bear Hunt","bear-hunt"],"bear-trap-kingshot":["Bear Hunt","bear-hunt"],"kingshot-alliance-brawl":["Alliance Brawl","alliance-brawl"],"kingshot_champion_way_guide":["Champion's Way","champions-way"],"kingshot-fishing-event-guide":["Fishing Tournament","fishing-tournament"],"fishing-event-kingshot":["Fishing Tournament","fishing-tournament"],"kingshot-strongest-governor":["Strongest Governor","strongest-governor"],"kingshot_viking_vengeance_guide":["Viking Vengeance","viking-vengeance"]};
+const ALMANACH_EVENT_SLUGS={"bear-hunt":"bear-hunt","mystic-trial":"mystic-trial","viking-vengeance":"viking-vengeance","swordland-showdown":"swordland-showdown","eternitys-reach":"eternitys-reach","tri-alliance-clash":"tri-alliance-clash","alliance-championship":"alliance-championship","kingdom-of-power-guide":"kvk"};
+function extractHelpCenterEventSections(html,source){
+ const out=[],seen=new Set(),re=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let m;
+ while((m=re.exec(String(html||"")))!==null){const a=(m[1]||"").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);if(!a)continue;
+  try{const u=new URL(a[1]||a[2]||a[3],source);if(!/centurygames\.helpshift\.com$/i.test(u.hostname))continue;
+   const p=u.pathname.match(/\/section\/\d+-([^/]+)\/?$/i);if(!p)continue;const slug=p[1].toLowerCase();
+   if(!HELP_CENTER_EVENT_SECTIONS.has(slug)||seen.has(slug))continue;seen.add(slug);u.search="";u.hash="";
+   out.push({name:htmlToText(m[2])||nameFromSlug(slug),slug,url:u.href,source,sourcePages:[{sourceName:"Century Games Help Center",sourceUrl:u.href}]});
+  }catch{}}
+ return out;
+}
+function extractMobalystEventCatalog(html,source){
+ const out=[],seen=new Set(),re=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let m;
+ while((m=re.exec(String(html||"")))!==null){const a=(m[1]||"").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);if(!a)continue;
+  try{const u=new URL(a[1]||a[2]||a[3],source);if(u.hostname!=="mobalyst.com")continue;
+   const p=u.pathname.match(/^\/kingshot\/guides\/([^/]+)\/?$/i);if(!p)continue;const guide=MOBALYST_EVENT_GUIDES[p[1].toLowerCase()];if(!guide)continue;
+   u.search="";u.hash="";const url=u.href;
+   const targets=p[1].toLowerCase()==="events-guide"?[["tri-alliance-clash","Tri-Alliance Clash"],["eternitys-reach","Eternity's Reach"],["governor-duel","Governor Duel"]]:[[guide[1],guide[0]]];
+   for(const [slug,name] of targets){const key=slug+"|"+url;if(seen.has(key))continue;seen.add(key);out.push({name,slug,url,source,sourcePages:[{sourceName:"Mobalyst",sourceUrl:url}]});}
+  }catch{}}
+ return out;
+}
+function extractKingshotGuideCatalog(html,source){
+ const out=[],seen=new Set(),re=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let m;
+ while((m=re.exec(String(html||"")))!==null){const a=(m[1]||"").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);if(!a)continue;
+  try{const u=new URL(a[1]||a[2]||a[3],source);if(u.hostname!=="www.kingshotguide.org")continue;
+   const p=u.pathname.match(/^\/guide\/([^/]+)\/?$/i);if(!p)continue;const item=KINGSHOT_GUIDE_EVENT_PAGES[p[1]];if(!item)continue;
+   u.search="";u.hash="";const key=item[1]+"|"+u.href;if(seen.has(key))continue;seen.add(key);
+   out.push({name:item[0],slug:item[1],url:u.href,source,sourcePages:[{sourceName:"Kingshot Guide",sourceUrl:u.href}]});
+  }catch{}}
+ return out;
+}
+function extractAlmanachEventCatalog(html,source){
+ const out=[],seen=new Set(),re=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let m;
+ while((m=re.exec(String(html||"")))!==null){const a=(m[1]||"").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);if(!a)continue;
+  try{const u=new URL(a[1]||a[2]||a[3],source);if(u.hostname!=="kingshotalmanach.com")continue;
+   const p=u.pathname.match(/^\/events\/([^/]+)\/?$/i)||u.pathname.match(/^\/([^/]+)\/?$/i);if(!p)continue;
+   const slug=ALMANACH_EVENT_SLUGS[p[1].toLowerCase()];if(!slug)continue;
+   u.search="";u.hash="";const key=slug+"|"+u.href;if(seen.has(key))continue;seen.add(key);
+   out.push({name:htmlToText(m[2])||nameFromSlug(slug),slug,url:u.href,source,sourcePages:[{sourceName:"Kingshot Almanach",sourceUrl:u.href}]});
+  }catch{}}
+ return out;
+}
+function extractHelpCenterFaqLinks(html,sectionUrl){
+ const out=[],seen=new Set(),re=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let m;
+ while((m=re.exec(String(html||"")))!==null){const a=(m[1]||"").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);if(!a)continue;
+  try{const u=new URL(a[1]||a[2]||a[3],sectionUrl);if(!/centurygames\.helpshift\.com$/i.test(u.hostname)||!/^\/hc\/en\/140-kingshot\/faq\/\d+-[^/]+\/?$/i.test(u.pathname))continue;
+   u.search="";u.hash="";if(!seen.has(u.href)){seen.add(u.href);out.push(u.href);}
+  }catch{}}
+ return out;
+}
+function extractPageDate(html){
+ const source=String(html||""),patterns=[
+ /<meta[^>]+(?:property|name)=["'](?:article:modified_time|og:updated_time|dateModified|date-modified|last-modified)["'][^>]+content=["']([^"']+)["']/i,
+ /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:article:modified_time|og:updated_time|dateModified|date-modified|last-modified)["']/i,
+ /<meta[^>]+(?:property|name)=["'](?:article:published_time|datePublished|date|publish-date)["'][^>]+content=["']([^"']+)["']/i,
+ /<time[^>]+datetime=["']([^"']+)["']/i,
+ /(?:last updated|updated on|last checked|published on)[:\s]+([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2})/i
+ ];
+ for(const re of patterns){const m=source.match(re);if(m&&m[1])return decodeHtmlEntities(m[1]).trim();}return "";
+}
+
 function extractEventLinks(html, source) {
   const events = [];
   const seenUrls = new Set();
@@ -255,40 +322,18 @@ async function fetchWithTimeout(pageUrl, timeoutMs = SOURCE_TIMEOUT_MS) {
 }
 
 async function fetchEventCatalog() {
-  const sourceResults = await Promise.all(
-    EVENT_SOURCES.map(async source => {
-      try {
-        const response = await fetchWithTimeout(source);
-
-        if (!response.ok) {
-          return {
-            source,
-            success: false,
-            status: response.status,
-            events: [],
-          };
-        }
-
-        const html = await response.text();
-
-        return {
-          source,
-          success: true,
-          status: response.status,
-          events: extractEventLinks(html, response.url || source),
-        };
-      } catch (error) {
-        return {
-          source,
-          success: false,
-          status: 0,
-          events: [],
-          error: String(error),
-        };
-      }
-    })
-  );
-
+  const sourceResults=await Promise.all(EVENT_SOURCES.map(async source=>{
+    try{const response=await fetchWithTimeout(source);if(!response.ok)return{source,success:false,status:response.status,events:[]};
+      const html=await response.text();return{source,success:true,status:response.status,events:extractEventLinks(html,response.url||source)};
+    }catch(error){return{source,success:false,status:0,events:[],error:String(error)};}
+  }));
+  const supplemental=await Promise.all([
+    (async()=>{const source="https://centurygames.helpshift.com/hc/en/140-kingshot/?l=en";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractHelpCenterEventSections(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
+    (async()=>{const source="https://mobalyst.com/kingshot/guides";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractMobalystEventCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
+    (async()=>{const source="https://www.kingshotguide.org/guide";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractKingshotGuideCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
+    (async()=>{const source="https://kingshotalmanach.com/";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractAlmanachEventCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})()
+  ]);
+  sourceResults.push(...supplemental);
   const bySlug = new Map();
 
   for (const result of sourceResults) {
@@ -492,9 +537,12 @@ async function fetchEventPage(source, slug) {
     const contentHash = await hashTextSha256(extractedText);
     const structuredContent = extractStructuredContent(html, response.url || pageUrl);
     const fullStructuredText = formatStructuredContent(structuredContent, extractedText);
-
+    const finalUrl=response.url||pageUrl,parsedUrl=new URL(finalUrl);
+    const relatedPages=/centurygames\.helpshift\.com$/i.test(parsedUrl.hostname)&&/\/section\//i.test(parsedUrl.pathname)?extractHelpCenterFaqLinks(html,finalUrl):[];
     return {
-      source: response.url || pageUrl,
+      source: finalUrl,
+      relatedPages,
+      sourceDate:extractPageDate(html),
       contentHash,
       success: true,
       status: response.status,
@@ -3054,11 +3102,11 @@ async function fetchEventSources(slug, env = null) {
   }
 
   const configuredUrls = EVENT_SOURCES.map(source => buildEventPageUrl(source, slug));
-  const pageUrls = [...new Set([...storedUrls, ...configuredUrls])];
-  const sourceResults = await Promise.all(
-    pageUrls.map(pageUrl => fetchEventPage(pageUrl))
-  );
-
+  const pageUrls=[...new Set([...storedUrls,...configuredUrls])];
+  const initialResults=await Promise.all(pageUrls.map(pageUrl=>fetchEventPage(pageUrl)));
+  const relatedUrls=[...new Set(initialResults.flatMap(x=>Array.isArray(x.relatedPages)?x.relatedPages:[]))].filter(x=>!pageUrls.includes(x));
+  const relatedResults=await Promise.all(relatedUrls.map(pageUrl=>fetchEventPage(pageUrl)));
+  const sourceResults=[...initialResults,...relatedResults];
   const normalizedSlug = String(slug || "").toLowerCase();
   if (
     normalizedSlug === "kvk" ||
@@ -3327,6 +3375,7 @@ async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisMo
         headings: source.structuredContent?.headings?.length || 0,
         tables: source.structuredContent?.tables?.length || 0,
         images: source.structuredContent?.images?.length || 0,
+        sourceDate: source.sourceDate || null,
       })
     ).run();
     sourcesSaved++;
@@ -3383,6 +3432,7 @@ async function checkEventSourceChanges(env, slug) {
       headings: source.structuredContent?.headings?.length || 0,
       tables: source.structuredContent?.tables?.length || 0,
       images: source.structuredContent?.images?.length || 0,
+      sourceDate: source.sourceDate || evidence.sourceDate || null,
       lastContentCheck: new Date().toISOString(),
     };
 
@@ -3516,7 +3566,8 @@ function findBestDatabaseEventMatch(inputName, candidates) {
 export default {
   async scheduled(controller, env, ctx) {
     const DAILY_CRON = "0 0 * * *";
-    const DAILY_ANALYSIS_LIMIT = 1;
+    const DAILY_SOURCE_CHECK_LIMIT = 5;
+    const DAILY_ANALYSIS_LIMIT = 2;
 
     if (controller.cron !== DAILY_CRON) {
       console.log("Ignored unexpected cron expression:", controller.cron);
@@ -3555,32 +3606,12 @@ export default {
     ).run();
 
     // Rotate through previously analyzed events and compare compact source hashes.
-    const checkTask = await env.KSHOT_DB.prepare(
-      `SELECT e.slug
-       FROM events e
-       INNER JOIN event_details d ON d.event_slug = e.slug
-       LEFT JOIN event_sources s ON s.event_slug = e.slug
-       GROUP BY e.slug
-       ORDER BY MIN(COALESCE(s.last_checked_at, '1970-01-01 00:00:00')) ASC, e.slug ASC
-       LIMIT 1`
-    ).first();
-
-    if (checkTask?.slug) {
-      try {
-        const checkResponse = await fetch(
-          `${workerBaseUrl}/internal/check-event-sources`,
-          {
-            method: "POST",
-            headers: authHeaders,
-            body: JSON.stringify({ slug: String(checkTask.slug) }),
-          }
-        );
-        if (!checkResponse.ok) {
-          console.log("Daily source check failed:", checkTask.slug, checkResponse.status);
-        }
-      } catch (error) {
-        console.log("Daily source check error:", checkTask.slug, String(error));
-      }
+    const checkTasks=await env.KSHOT_DB.prepare(`SELECT e.slug FROM events e INNER JOIN event_details d ON d.event_slug=e.slug LEFT JOIN event_sources s ON s.event_slug=e.slug GROUP BY e.slug ORDER BY MIN(COALESCE(s.last_checked_at,'1970-01-01 00:00:00')) ASC,e.slug ASC LIMIT ${DAILY_SOURCE_CHECK_LIMIT}`).all();
+    let sourceChecks=0;
+    for(const checkTask of (checkTasks.results||[])){
+      try{const r=await fetch(`${workerBaseUrl}/internal/check-event-sources`,{method:"POST",headers:authHeaders,body:JSON.stringify({slug:String(checkTask.slug)})});
+        if(!r.ok)console.log("Daily source check failed:",checkTask.slug,r.status);else sourceChecks++;
+      }catch(error){console.log("Daily source check error:",checkTask.slug,String(error));}
     }
 
     let processed = 0;
@@ -3651,6 +3682,7 @@ export default {
 
     console.log("Daily Kingshot sync finished:", {
       catalogStatus: catalogResponse.status,
+      sourceChecks,
       analysesAttempted: processed,
     });
   },
@@ -4203,30 +4235,23 @@ export default {
       }
 
       const startedAt = Date.now();
-      let requestedBatchSize = 2;
-      try {
-        const body = await request.json().catch(() => ({}));
-        const parsed = Number(body?.batchSize);
-        if (Number.isFinite(parsed) && parsed > 0) requestedBatchSize = Math.floor(parsed);
-      } catch {}
-      const batchSize = Math.max(1, Math.min(3, requestedBatchSize));
-
-      try {
-        // Refresh the live catalog first so newly discovered events enter the queue immediately.
-        const catalogResponse = await fetch(new URL("/sync-events", request.url), {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${env.SYNC_SECRET}` },
-        });
-        const catalogResult = await catalogResponse.json().catch(() => null);
-        if (!catalogResponse.ok || !catalogResult?.success) {
-          return jsonResponse({
-            success: false,
-            stage: "CATALOG_SYNC",
-            error: catalogResult?.error || `Catalog sync failed: HTTP ${catalogResponse.status}`,
-            catalogResult,
-            elapsedMs: Date.now() - startedAt,
-          }, 502);
+      let requestedBatchSize=2,requestBody={};
+      try{requestBody=await request.json().catch(()=>({}));const parsed=Number(requestBody?.batchSize);if(Number.isFinite(parsed)&&parsed>0)requestedBatchSize=Math.floor(parsed);}catch{}
+      const batchSize=Math.max(1,Math.min(3,requestedBatchSize));
+      let refreshCatalog=typeof requestBody?.refreshCatalog==="boolean"?requestBody.refreshCatalog:null;
+      const retryFailed=requestBody?.retryFailed===true;
+      try{
+        const current=await env.KSHOT_DB.prepare("SELECT COUNT(*) AS total FROM events").first();
+        if(refreshCatalog===null)refreshCatalog=Number(current?.total||0)===0;
+        let catalogResult=null;
+        if(refreshCatalog){
+          const catalogResponse=await fetch(new URL("/sync-events",request.url),{method:"POST",headers:{"Authorization":`Bearer ${env.SYNC_SECRET}`}});
+          catalogResult=await catalogResponse.json().catch(()=>null);
+          if(!catalogResponse.ok||!catalogResult?.success)return jsonResponse({success:false,stage:"CATALOG_SYNC",error:catalogResult?.error||`Catalog sync failed: HTTP ${catalogResponse.status}`,catalogResult,elapsedMs:Date.now()-startedAt},502);
         }
+        if(retryFailed)await env.KSHOT_DB.prepare(
+          `UPDATE event_sync_queue SET status='pending',next_attempt_at=NULL,last_error=COALESCE(last_error,'Manual retry requested'),updated_at=CURRENT_TIMESTAMP WHERE status='retry' AND attempts<3`
+        ).run();
 
         // Recover abandoned work from interrupted manual backfill calls.
         await env.KSHOT_DB.prepare(
@@ -4292,10 +4317,10 @@ export default {
               ).slice(0, 1000);
               await env.KSHOT_DB.prepare(
                 `UPDATE event_sync_queue
-                 SET status = 'pending',
+                 SET status=CASE WHEN attempts>=3 THEN 'needs_review' ELSE 'retry' END,
                      last_error = ?,
-                     next_attempt_at = datetime('now', '+1 day'),
-                     updated_at = CURRENT_TIMESTAMP
+                     next_attempt_at=CASE WHEN attempts>=3 THEN NULL ELSE datetime('now','+1 day') END,
+                     updated_at=CURRENT_TIMESTAMP
                  WHERE event_slug = ?`
               ).bind(failure, slug).run();
               processedEvents.push({ slug, success: false, error: failure });
@@ -4304,20 +4329,18 @@ export default {
             const failure = String(error).slice(0, 1000);
             await env.KSHOT_DB.prepare(
               `UPDATE event_sync_queue
-               SET status = 'pending',
+               SET status=CASE WHEN attempts>=3 THEN 'needs_review' ELSE 'retry' END,
                    last_error = ?,
-                   next_attempt_at = datetime('now', '+1 day'),
-                   updated_at = CURRENT_TIMESTAMP
+                   next_attempt_at=CASE WHEN attempts>=3 THEN NULL ELSE datetime('now','+1 day') END,
+                   updated_at=CURRENT_TIMESTAMP
                WHERE event_slug = ?`
             ).bind(failure, slug).run();
             processedEvents.push({ slug, success: false, error: failure });
           }
         }
 
-        const pending = await env.KSHOT_DB.prepare(
-          `SELECT COUNT(*) AS total FROM event_sync_queue
-           WHERE status IN ('pending', 'retry', 'processing')`
-        ).first();
+        const pending=await env.KSHOT_DB.prepare(`SELECT COUNT(*) AS total FROM event_sync_queue WHERE status IN ('pending','retry','processing')`).first();
+        const deferredRetries=await env.KSHOT_DB.prepare("SELECT COUNT(*) AS total FROM event_sync_queue WHERE status='retry' AND next_attempt_at>CURRENT_TIMESTAMP AND attempts<3").first();
         const needsReview = await env.KSHOT_DB.prepare(
           "SELECT COUNT(*) AS total FROM event_sync_queue WHERE status = 'needs_review'"
         ).first();
@@ -4326,18 +4349,17 @@ export default {
         return jsonResponse({
           success: true,
           operation: "initial_event_backfill",
-          catalog: {
-            eventsFound: catalogResult.eventsFound,
-            eventsUpdated: catalogResult.eventsUpdated,
-          },
+          catalog:catalogResult?{refreshed:true,eventsFound:catalogResult.eventsFound,eventsUpdated:catalogResult.eventsUpdated}:{refreshed:false},
           batchSize,
           attempted,
           processedEvents,
-          remainingTasks: Number(pending?.total || 0),
-          needsReview: Number(needsReview?.total || 0),
+          remainingTasks:Number(pending?.total||0),
+          deferredRetries:Number(deferredRetries?.total||0),
+          needsReview:Number(needsReview?.total||0),
+          catalogRefreshed:Boolean(catalogResult),
           counts,
-          nextStep: Number(pending?.total || 0) > 0
-            ? "Call POST /backfill-events again to continue the initial fill."
+          nextStep:Number(pending?.total||0)>0
+            ? (Number(deferredRetries?.total||0)>0?"Continue with refreshCatalog:false. To retry deferred failures use retryFailed:true; each event is limited to three attempts.":"Continue with POST /backfill-events using refreshCatalog:false.")
             : "No pending analysis tasks remain. Review events marked needs_review.",
           elapsedMs: Date.now() - startedAt,
         });
