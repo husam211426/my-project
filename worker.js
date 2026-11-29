@@ -3155,10 +3155,7 @@ async function checkEventSourceChanges(env, slug) {
 
   for (const source of fetched.successfulSources) {
     const sourceName = String(source.source || "");
-    let sourceUrl = sourceName;
-    try {
-      sourceUrl = new URL(`/events/${encodeURIComponent(slug)}/`, new URL(sourceName).origin).href;
-    } catch {}
+    const sourceUrl = sourceName;
 
     const existing = await env.KSHOT_DB.prepare(
       "SELECT evidence_json FROM event_sources WHERE event_slug = ? AND source_url = ?"
@@ -4256,7 +4253,7 @@ export default {
 
         currentStage = "FETCH_SOURCES";
 
-        const fetched = await fetchEventSources(slug);
+        const fetched = await fetchEventSources(slug, env);
 
         if (!fetched.success) {
           return jsonResponse({
