@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v14-evidence-and-reward-parsing";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v15-deterministic-point-rules";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1848,38 +1848,86 @@ function formatArabicPointCount(value) {
   return `${number.toLocaleString("en-US")} نقطة`;
 }
 
+function translatePointAction(action) {
+  const value = String(action || "").trim();
+  const replacements = [
+    [/^Use 1 minute of Speedups for Construction$/i, "استخدم دقيقة واحدة من تسريع البناء"],
+    [/^Use 1 minute of Speedups for Research$/i, "استخدم دقيقة واحدة من تسريع البحث"],
+    [/^Use 1 minute of Speedups for Training(?: \(Training, Promotion\))?$/i, "استخدم دقيقة واحدة من تسريع التدريب"],
+    [/^Use 1 minute of Speedups \(Construction, Research, Training\)$/i, "استخدم دقيقة واحدة من تسريع البناء والبحث والتدريب"],
+    [/^Use 1 Truegold to upgrade a building$/i, "استخدم وحدة ذهب حقيقي واحدة لترقية مبنى"],
+    [/^Gather ([\d,]+) Bread in the Wilderness$/i, (_, n) => "اجمع " + n + " من الخبز في البرية"],
+    [/^Gather ([\d,]+) Wood in the Wilderness$/i, (_, n) => "اجمع " + n + " من الخشب في البرية"],
+    [/^Gather ([\d,]+) Stone in the Wilderness$/i, (_, n) => "اجمع " + n + " من الحجر في البرية"],
+    [/^Gather ([\d,]+) Iron in the Wilderness$/i, (_, n) => "اجمع " + n + " من الحديد في البرية"],
+    [/^Use 1 Gem$/i, "استخدم جوهرة واحدة"],
+    [/^Every 1 Top-up Point obtained$/i, "كل نقطة شحن يتم الحصول عليها"],
+    [/^Use 1 (Rare|Epic|Mythic) Hero Shard to ascend Heroes$/i, (_, rarity) => "استخدم شظية بطل " + (rarity === "Rare" ? "نادر" : rarity === "Epic" ? "ملحمي" : "أسطوري") + " واحدة لرفع رتبة الأبطال"],
+    [/^Finish 1 Intel Mission$/i, "أكمل مهمة استخبارات واحدة"],
+    [/^Raise Governor Gear Charm max score by 1$/i, "ارفع الحد الأقصى لتقييم تعويذة معدات الحاكم بمقدار 1"],
+    [/^Pet advancement score increases by 1$/i, "زيادة نقاط تقدم الحيوان الأليف بمقدار 1"],
+    [/^Use 1 (Advanced|Common) Taming Mark to refine pets$/i, (_, kind) => "استخدم علامة ترويض " + (kind === "Advanced" ? "متقدمة" : "عادية") + " واحدة لتحسين الحيوانات الأليفة"],
+    [/^Train 1 Lv\. ([\d]+) Troop$/i, (_, level) => "درّب جندياً واحداً من المستوى " + level],
+    [/^Use 1 Hero Gear Forgehammer$/i, "استخدم مطرقة حدادة واحدة لمعدات الأبطال"],
+    [/^Use 1 Widget of any Hero Exclusive Gear$/i, "استخدم ويدجت واحداً لأي معدة حصرية لبطل"],
+    [/^Use 1 Mithril$/i, "استخدم وحدة ميثريل واحدة"],
+    [/^Escort 1 truck of any grade$/i, "رافق شاحنة واحدة من أي رتبة"],
+    [/^Raid 1 truck of any grade$/i, "أغِر على شاحنة واحدة من أي رتبة"],
+    [/^Raise Governor Gear max score by 1$/i, "ارفع تقييم معدات الحاكم بمقدار 1"],
+    [/^Defeat 1 Lv\. ([\d]+)-([\d]+) Beast$/i, (_, low, high) => "اهزم وحشاً واحداً من المستوى " + low + " إلى " + high],
+    [/^Call rally and hunt down 1 Terror$/i, "استدعِ حشداً واهزم وحش رعب واحداً"],
+  ];
+  for (const entry of replacements) {
+    if (entry[0].test(value)) return value.replace(entry[0], entry[1]);
+  }
+  return translateKnownTerms(value);
+}
+
 function extractPointRulesFromSourceText(sourceParts) {
   const rules = [];
   const seen = new Set();
-  const pattern = /(?:^|[\s•])[-–—]?\s*(\d[\d,]*)\s+points?\s+(?:per|for)\s+([\s\S]*?)(?=\s+[-–—]?\s*\d[\d,]*\s+points?\s+(?:per|for)\b|\s+AFTER\s+(?:WAR\s+ACADEMY|TG\d+)\b|\s+\[PRO\s+TIP\b|[\n;]|$)/gi;
+  const perPattern = /(?:^|[\s•])[-–—]?\s*(\d[\d,]*)\s+points?\s+(?:per|for)\s+([\s\S]*?)(?=\s+[-–—]?\s*\d[\d,]*\s+points?\s+(?:per|for)\b|\s+AFTER\s+(?:WAR\s+ACADEMY|TG\d+)\b|\s+\[PRO\s+TIP\b|[\n;]|$)/gi;
+  const actionPattern = /\b((?:Use|Gather|Every|Finish|Raise|Train|Escort|Raid|Defeat|Call\s+rally|Pet\s+advancement)\b[^:\n]{2,220}):\s*(\d[\d,]*)\s+points?\b/gi;
+
+  function addRule(part, evidence, action, points) {
+    const numericPoints = Number(String(points).replace(/,/g, ""));
+    const cleanEvidence = String(evidence || "").trim().replace(/^[•\s–—-]+/, "");
+    const cleanAction = String(action || "").trim().replace(/[.]+$/, "");
+    if (!Number.isFinite(numericPoints) || !cleanAction || cleanEvidence.length > 280) return;
+    const key = normalizeSourceReference(part.source) + "|" + normalizeTextForComparison(cleanEvidence);
+    if (seen.has(key)) return;
+    seen.add(key);
+    rules.push({
+      detail: translatePointAction(cleanAction) + " — " + formatArabicPointCount(numericPoints),
+      evidence: cleanEvidence,
+      source: part.source,
+    });
+  }
 
   for (const part of sourceParts || []) {
     const text = String(part.text || "");
-    pattern.lastIndex = 0;
+    actionPattern.lastIndex = 0;
     let match;
-    while ((match = pattern.exec(text)) !== null) {
+    while ((match = actionPattern.exec(text)) !== null) {
+      addRule(part, match[0], match[1], match[2]);
+    }
+
+    perPattern.lastIndex = 0;
+    while ((match = perPattern.exec(text)) !== null) {
       const points = Number(String(match[1]).replace(/,/g, ""));
       const subject = String(match[2] || "").replace(/\s+/g, " ").trim().replace(/[.]+$/, "");
       if (!Number.isFinite(points) || !subject || subject.length > 220) continue;
-
       const raw = match[0].trim().replace(/^[-–—]\s*/, "");
-      const evidence = raw;
-      const key = `${normalizeSourceReference(part.source)}|${normalizeTextForComparison(evidence)}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-
       const isOneMinuteSpeedup = /^1m\s+of\s+Research\s*\/\s*Construction\s*\/\s*Training\s+speedup$/i.test(subject);
       const translatedSubject = isOneMinuteSpeedup
         ? "دقيقة واحدة من تسريع البحث والبناء والتدريب"
-        : translateKnownTerms(subject)
-            .replace(/\s*\(see table\)/gi, "")
-            .replace(/^1\s+(?=[^m])/i, "")
-            .replace(/\s+/g, " ")
-            .trim();
+        : translateKnownTerms(subject).replace(/\s*\(see table\)/gi, "").replace(/^1\s+(?=[^m])/i, "").replace(/\s+/g, " ").trim();
       const detail = isOneMinuteSpeedup
-        ? `كل ${translatedSubject} تمنح ${formatArabicPointCount(points)}`
-        : `قيمة كل ${translatedSubject} هي ${formatArabicPointCount(points)}`;
-      rules.push({ detail, evidence, source: part.source });
+        ? "كل " + translatedSubject + " تمنح " + formatArabicPointCount(points)
+        : "قيمة كل " + translatedSubject + " هي " + formatArabicPointCount(points);
+      addRule(part, raw, subject, points);
+      const existing = rules.find(item => item.source === part.source && item.evidence === raw);
+      if (existing) existing.detail = detail;
     }
   }
   return deduplicateInfoItems(rules);
@@ -2433,10 +2481,10 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
 
   ensureTaskPointRules(data);
   const sourcePointRules = extractPointRulesFromSourceText(sourceParts);
-  data.pointRules = deduplicateInfoItems([
-    ...data.pointRules,
-    ...sourcePointRules,
-  ]);
+  // Prefer exact source rows over generic AI paraphrases whenever available.
+  data.pointRules = sourcePointRules.length
+    ? sourcePointRules
+    : deduplicateInfoItems(data.pointRules);
   const aggregatePointRulesRemoved = removeAggregatePointRules(data);
 
   normalizeStaminaStrategy(data);
@@ -3040,7 +3088,7 @@ function buildEventPrompts(slug, sourceParts) {
 - detail: عربي واضح ومحدد، بحد أقصى 180 حرفاً. تجنب العناوين العامة مثل "النقاط" و"المكافآت" و"النصائح" و"العب اللعبة".
 - evidence: اقتباس حرفي متصل من المصدر نفسه، بحد أقصى 260 حرفاً، دون حذف داخلي أو (...). لا تختصر صفوف المكافآت أو جداول النقاط إذا كان الاختصار سيحذف كمية أو وحدة أو قيمة.
 - في tasks استخرج كل فعل أو مهمة صريحة يستطيع اللاعب تنفيذها، ولا تخلط بينها وبين وصف نظام الفعالية.
-- في pointRules احتفظ بكل قيمة رقمية مستقلة، وإذا كان المصدر يذكر أنشطة متعددة تمنح نقاطاً دون تحديد قيمة لكل نشاط، اذكرها كقاعدة عامة مع توضيح أن القيمة التفصيلية غير مذكورة في ذلك الاقتباس.
+- في pointRules لا تكرر عشرات الصفوف الرقمية التي تظهر كسطور مستقلة بصيغة النشاط ثم عدد points أو بصيغة عدد points per، لأن Worker يستخرج هذه الصفوف آلياً مع أدلتها. ركّز فقط على قواعد النقاط التي لا يمكن التقاطها كسطر رقمي مستقل، وباختصار.
 - في milestoneRewards لا تكتب مكافأة عامة أو عنواناً فقط؛ اذكر الكميات والأسماء والوحدات التي تظهر بوضوح في المصدر، واترك المكافأة فارغة عند تعذر قراءتها.
 - source: رابط المصدر الذي يحتوي الاقتباس حرفياً.
 لا تنشئ أي معلومة بلا اقتباس حرفي. لا تخترع أرقاماً أو مددًا أو مكافآت.
