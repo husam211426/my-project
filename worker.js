@@ -13,6 +13,7 @@ const EVENT_SOURCES = [
   "https://kingshot.wiki/events/",
   "https://kingshotwiki.com/events/",
   "https://ks-toolkit.com/data/events/",
+  "https://www.kingshotcommand.com/events",
 ];
 
 const EVENT_NAME_ALIASES = {
@@ -2501,6 +2502,7 @@ function selectVisionImageCandidates(sourceParts) {
         "kingshotwiki.com",
         "lh7-rt.googleusercontent.com",
         "got-global-wiki.s3.us-west-1.amazonaws.com",
+        "assets.kingshotcommand.com",
       ]);
       if (parsedUrl.protocol !== "https:" || !allowedHosts.has(parsedUrl.hostname)) continue;
 
@@ -2543,6 +2545,7 @@ async function fetchVisionImageData(imageUrl) {
       "kingshotwiki.com",
       "lh7-rt.googleusercontent.com",
       "got-global-wiki.s3.us-west-1.amazonaws.com",
+      "assets.kingshotcommand.com",
     ]);
     if (finalImageUrl.protocol !== "https:" || !allowedHosts.has(finalImageUrl.hostname)) {
       throw new Error("Image redirect target is not an approved source host");
