@@ -2401,9 +2401,7 @@ function buildGroundedEventDescription(data, slug, sourceParts) {
   if (slug === "alliance-brawl") {
     const hasVerifiedScoring = (Array.isArray(data.pointRules) ? data.pointRules : [])
       .some(item => String(item.evidence || "").trim() && (sourceParts || []).some(part =>
-        normalizeTextForComparison(part.text || "").includes(
-          normalizeTextForComparison(item.evidence || "")
-        )
+        sourcePartContainsEvidence(part, item.evidence)
       ));
     const hasVerifiedOutcomeRewards = (Array.isArray(data.rewards) ? data.rewards : [])
       .concat(Array.isArray(data.rankingRewards) ? data.rankingRewards : [])
@@ -2428,7 +2426,7 @@ function buildGroundedEventDescription(data, slug, sourceParts) {
     .filter(item => {
       const evidence = normalizeTextForComparison(item.evidence || "");
       return evidence && (sourceParts || []).some(part =>
-        normalizeTextForComparison(part.text || "").includes(evidence)
+        sourcePartContainsEvidence(part, item.evidence)
       );
     })
     .map(item => String(item.detail || "").trim())
