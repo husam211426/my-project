@@ -1880,8 +1880,8 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     data.eventGeneral = {};
   }
 
-  if (EVENT_NAME_ALIASES[slug]?.length) {
-    data.eventName = EVENT_NAME_ALIASES[slug][0];
+  if (EVENT_ARABIC_NAMES[slug] || EVENT_NAME_ALIASES[slug]?.length) {
+    data.eventName = getArabicEventName(slug);
   }
 
   for (const key of INFO_ARRAY_KEYS) {
