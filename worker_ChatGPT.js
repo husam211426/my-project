@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v16-quality-validation";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v17-low-signal-cleanup";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1982,6 +1982,69 @@ function repairGenericGeneralNotes(data) {
   return [...new Set(repaired)];
 }
 
+/* إزالة العناصر التي اجتازت مطابقة النص حرفياً لكنها ليست معلومة تخص الفعالية. */
+function removeLowSignalEventItems(data, slug) {
+  const removed = [];
+  const containers = [
+    { name: "analysis", value: data },
+    { name: "eventGeneral", value: data.eventGeneral },
+  ].filter(item => item.value && typeof item.value === "object");
+
+  const pageChromeEvidence = [
+    /Built for fast .* planning\.?/i,
+    /^Play the Game\.?$/i,
+    /^Our Socials\.?$/i,
+    /^Visit our (?:website|page|socials)\.?$/i,
+  ];
+
+  for (const container of containers) {
+    for (const key of ["tips", "strategies"]) {
+      if (!Array.isArray(container.value[key])) continue;
+      const before = container.value[key].length;
+      container.value[key] = container.value[key].filter(item => {
+        const evidence = String(item?.evidence || "").trim();
+        const detail = String(item?.detail || "").trim();
+        const isChrome = pageChromeEvidence.some(pattern => pattern.test(evidence));
+        const isBareLabel = /^(?:النصيحة|نصيحة|استراتيجية|نصائح|استراتيجيات)$/i.test(detail);
+        return !isChrome && !isBareLabel;
+      });
+      if (container.value[key].length !== before) {
+        removed.push(`${container.name}.${key}:page_chrome_or_label`);
+      }
+    }
+
+    for (const key of ["rewards", "rankingRewards", "milestoneRewards"]) {
+      if (!Array.isArray(container.value[key])) continue;
+      const before = container.value[key].length;
+      container.value[key] = container.value[key].filter(item => {
+        const evidence = String(item?.evidence || "").trim();
+        const detail = String(item?.detail || "").trim();
+        const looksLikeMixedPageText =
+          evidence.length > 420 ||
+          /All Missions from Day|Tips\s*&\s*Guides|Sources\s*:/i.test(evidence);
+        const genericRewardLabel = /^(?:المكافأة النهائية|المكافآت|مكافآت الفعالية|يُمنح المكافآت بناءً على ترتيب التحالفات)[.!؟]?$/i.test(detail);
+        return !looksLikeMixedPageText && !genericRewardLabel;
+      });
+      if (container.value[key].length !== before) {
+        removed.push(`${container.name}.${key}:mixed_or_generic_reward`);
+      }
+    }
+
+    if (Array.isArray(container.value.generalNotes)) {
+      const before = container.value.generalNotes.length;
+      container.value.generalNotes = container.value.generalNotes.filter(item => {
+        const detail = String(item?.detail || "").trim();
+        return !(slug === "alliance-brawl" && /^(?:المدة|مدة الفعالية)$/i.test(detail));
+      });
+      if (container.value.generalNotes.length !== before) {
+        removed.push(`${container.name}.generalNotes:duration_duplicate`);
+      }
+    }
+  }
+
+  return [...new Set(removed)];
+}
+
 function removeGenericPlaceholderItems(data) {
   const placeholders = new Set([
     "missions", "mission", "tasks", "task", "milestones", "milestone",
@@ -2161,6 +2224,23 @@ function extractDurationFromSources(sourceParts) {
 }
 
 function buildGroundedEventDescription(data, slug, sourceParts) {
+  if (slug === "alliance-brawl") {
+    const hasVerifiedScoring = (Array.isArray(data.pointRules) ? data.pointRules : [])
+      .some(item => String(item.evidence || "").trim() && (sourceParts || []).some(part =>
+        normalizeTextForComparison(part.text || "").includes(
+          normalizeTextForComparison(item.evidence || "")
+        )
+      ));
+    const hasVerifiedOutcomeRewards = (Array.isArray(data.rewards) ? data.rewards : [])
+      .concat(Array.isArray(data.rankingRewards) ? data.rankingRewards : [])
+      .some(item => /alliance ranking|star rating|victorious alliance|winning/i.test(String(item.evidence || "")));
+    if (hasVerifiedScoring) {
+      return hasVerifiedOutcomeRewards
+        ? "مواجهة التحالف فعالية تنافسية بين تحالفين، تجمع فيها النقاط عبر أنشطة متنوعة مثل تطوير المباني وتسريع الأعمال وجمع الموارد وتدريب الجنود ومواجهة الوحوش. وترتبط المكافآت بأداء التحالف ونتيجة المواجهة."
+        : "مواجهة التحالف فعالية تنافسية تعتمد على جمع النقاط عبر أنشطة متنوعة مثل تطوير المباني وتسريع الأعمال وجمع الموارد وتدريب الجنود ومواجهة الوحوش.";
+    }
+  }
+
   const rawEventName = String(
     data.eventName || getArabicEventName(slug) || ""
   ).trim();
@@ -2561,6 +2641,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
 
   // إسقاط أسماء الأقسام العامة التي أعادها النموذج بدلاً من معلومة فعلية.
   const genericPlaceholdersRemoved = removeGenericPlaceholderItems(data);
+  const lowSignalItemsRemoved = removeLowSignalEventItems(data, slug);
   aggregatePointRulesRemoved.push(...removeAggregatePointRules(data));
 
   // لا نحتفظ بأي عنصر لا يمكن العثور على دليله في المصدر المحدد له.
@@ -2639,6 +2720,8 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     unsupportedItemsRemoved: unsupportedItemsRemoved.length,
     unsupportedItemPaths: unsupportedItemsRemoved,
     genericPlaceholdersRemoved: genericPlaceholdersRemoved.length,
+    lowSignalItemsRemoved: lowSignalItemsRemoved.length,
+    lowSignalItemPaths: lowSignalItemsRemoved,
     genericPlaceholderPaths: genericPlaceholdersRemoved,
     genericGeneralNotesRepaired: genericGeneralNotesRepaired.length,
     genericGeneralNoteRepairPaths: genericGeneralNotesRepaired,
