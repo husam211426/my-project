@@ -87,13 +87,13 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v12-safe-json-recovery";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v13-subrequest-budget";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
 const VISION_AI_TIMEOUT_MS = 22000;
-const MAX_EVENT_ANALYSIS_TOKENS = 3000;
-const MAX_ANALYSIS_CHUNK_CHARS = 6000;
+const MAX_EVENT_ANALYSIS_TOKENS = 4000;
+const MAX_ANALYSIS_CHUNK_CHARS = 16000;
 
 const INFO_ARRAY_KEYS = [
   "tasks",
@@ -3395,7 +3395,16 @@ async function analyzeEvent(env, slug, successfulSources) {
     structuredTextLength: Number(item.structuredTextLength || 0),
   }));
 
-  const imageVisionDiagnostics = await extractMilestonesFromImages(env, sourceParts);
+  // Text extraction has priority. Vision runs only after all text chunks finish.
+  let imageVisionDiagnostics = {
+    enabled: true,
+    deferredUntilTextAnalysisCompletes: true,
+    model: VISION_MODEL,
+    candidateImages: 0,
+    analyzedImages: 0,
+    recoveredMilestones: 0,
+    imageResults: [],
+  };
   const chunks = buildAnalysisChunks(sourceParts);
   const chunkDiagnostics = [];
   const modelAttempts = [];
@@ -3440,19 +3449,20 @@ async function analyzeEvent(env, slug, successfulSources) {
 
       // A timed-out Workers AI inference is not known to be cancelled.
       // Do not immediately launch a second model and compound latency/quota use.
-      if (isTimeoutError(error)) {
+      if (isTimeoutError(error) || /Too many subrequests/i.test(primaryModelError)) {
+        const subrequestLimit = /Too many subrequests/i.test(primaryModelError);
         chunkDiagnostics.push({
           chunk: chunk.index + 1,
           inputChars: chunk.inputChars,
           model: AI_MODEL,
-          status: "timeout",
+          status: subrequestLimit ? "subrequest_limit" : "timeout",
           elapsedMs: Date.now() - chunkStartedAt,
           error: primaryModelError,
         });
         return {
           success: false,
           imageVisionDiagnostics,
-          stage: "AI_ANALYSIS_FAILED",
+          stage: subrequestLimit ? "WORKER_SUBREQUEST_LIMIT" : "AI_ANALYSIS_FAILED",
           primaryModelError,
           fallbackModelError: null,
           responseCharacters,
@@ -3537,6 +3547,10 @@ async function analyzeEvent(env, slug, successfulSources) {
       responseCharacters: chunkResponseCharacters,
     });
   }
+
+  // Optional image inference runs after text so it cannot consume the budget
+  // needed to recover the event rules, tasks, and rewards from source pages.
+  imageVisionDiagnostics = await extractMilestonesFromImages(env, sourceParts);
 
   try {
     const analysisResult = mergeChunkAnalyses(chunkResults);
