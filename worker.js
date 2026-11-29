@@ -3837,6 +3837,9 @@ async function checkEventSourceChanges(env, slug) {
   if (!env.KSHOT_DB) throw new Error("D1 binding KSHOT_DB is unavailable.");
   const fetched = await fetchEventSources(slug, env);
   if (!fetched.success) {
+    await env.KSHOT_DB.prepare(
+      "UPDATE event_sources SET last_checked_at = CURRENT_TIMESTAMP WHERE event_slug = ?"
+    ).bind(slug).run();
     return { success: false, slug, changed: false, error: "No event source could be fetched." };
   }
 
@@ -3859,7 +3862,12 @@ async function checkEventSourceChanges(env, slug) {
 
     const oldHash = String(evidence.contentHash || "");
     const newHash = String(source.contentHash || "");
-    if (!newHash) continue;
+    if (!newHash) {
+      await env.KSHOT_DB.prepare(
+        "UPDATE event_sources SET http_status = ?, last_checked_at = CURRENT_TIMESTAMP WHERE event_slug = ? AND source_url = ?"
+      ).bind(Number(source.status) || 200, slug, sourceUrl).run();
+      continue;
+    }
 
     if (oldHash && oldHash !== newHash) changed = true;
     const oldSourceDate = String(evidence.sourceDate || "");
