@@ -3190,12 +3190,25 @@ async function fetchKingshotCommandEventSource(eventName) {
     });
     const searchData = parseKingshotCommandToolContent(searched);
     const matches = findKingshotCommandMatches(searchData);
-    const normalizedTarget = normalizeEventName(eventName);
-    const exactMatch = matches.find(item => {
-      const candidate = normalizeEventName(item.name || item.title || item.event_name || "");
+    const normalizeCommandTitle = value => normalizeEventName(value)
+      .replace(/[^a-z0-9\\u0600-\\u06ff]+/gi, " ")
+      .replace(/\\s+/g, " ")
+      .trim();
+    const normalizedTarget = normalizeCommandTitle(eventName);
+    const exactMatches = matches.filter(item => {
+      const candidate = normalizeCommandTitle(item.name || item.title || item.event_name || "");
       return candidate && candidate === normalizedTarget;
     });
-    const selected = exactMatch || (matches.length === 1 ? matches[0] : null);
+    const suffixMatches = matches.filter(item => {
+      const candidate = normalizeCommandTitle(item.name || item.title || item.event_name || "");
+      return candidate && /^(event|guide|level stats)$/.test(candidate.slice(normalizedTarget.length + 1)) &&
+        candidate.startsWith(normalizedTarget + " ");
+    });
+    const selected = exactMatches.length === 1
+      ? exactMatches[0]
+      : exactMatches.length === 0 && suffixMatches.length === 1
+        ? suffixMatches[0]
+        : null;
     if (!selected) {
       return {
         source, success: false, status: 200, title: "KingshotCommand event database",
