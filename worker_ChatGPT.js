@@ -2483,7 +2483,7 @@ function cleanAllianceBrawlSectionQuality(data) {
   }).map(item => {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
-    if (/It is highly recommended that you save all your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
+    if (/It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
       detail = "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس.";
     } else if (/The goal is to outscore the opposing alliance across each day and overall/i.test(evidence)) {
       detail = "الهدف هو جمع نقاط أكثر من التحالف المنافس يومياً وفي إجمالي الفعالية، عبر إكمال أكبر عدد ممكن من أهدافها.";
@@ -2511,7 +2511,7 @@ function cleanAllianceBrawlSectionQuality(data) {
   }).map(item => {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
-    if (/save all your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
+    if (/save all (?:of )?your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
       detail = "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس.";
       stats.tipsTranslated++;
     }
