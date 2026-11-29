@@ -3586,10 +3586,15 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
        VALUES (?, ?, ?, NULL, NULL, 0, 'pending', CURRENT_TIMESTAMP)
        ON CONFLICT(slug) DO UPDATE SET
          english_name = excluded.english_name,
-         arabic_name = COALESCE(events.arabic_name, excluded.arabic_name),
+         arabic_name = CASE
+           WHEN events.arabic_name IS NULL OR events.arabic_name = events.english_name
+             THEN excluded.arabic_name
+           ELSE events.arabic_name
+         END,
          updated_at = CURRENT_TIMESTAMP
        WHERE events.english_name <> excluded.english_name
-          OR (events.arabic_name IS NULL AND excluded.arabic_name IS NOT NULL)`
+          OR events.arabic_name IS NULL
+          OR events.arabic_name = events.english_name`
     ).bind(slug, englishName, arabicName).run();
     if (Number(eventWrite.meta?.changes || 0) > 0) eventsUpdated++;
 
