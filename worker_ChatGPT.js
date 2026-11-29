@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.7-arabic-quality-cleanup";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.8-reward-and-section-cleanup";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1595,11 +1595,14 @@ function extractAllianceBrawlRankingRewards(sourceParts){
 function cleanAllianceBrawlRankingRewards(data) {
   const moved = [];
   const retained = [];
+  const byeCondition = /only bye rewards available for alliances? (?:that )?(?:triggered|receive|got) bye/i;
   const victoryCondition = /(?:alliance.{0,100}(?:at least|has|with)\s*\d+.{0,45}horns?.{0,100}win|win(?:s)? if.{0,100}\d+.{0,30}horns?|\d+ or more horns?|\d+ or more stars?.{0,100}(?:victory|claim(?:ed)? victory|win)|(?:victory|claim(?:ed)? victory|win).{0,100}\d+ or more stars?)/i;
   const eligibilityCondition = /remain in the alliance.{0,120}(?:participat|eligible)|(?:participat|eligible).{0,120}remain in the alliance|only\s+governors?.{0,180}(?:in the alliance|alliance).{0,140}(?:matchmaking|leaderboard|ranked)|governors?.{0,100}in the alliance at (?:the )?(?:start|moment).{0,140}(?:matchmaking|event).{0,140}(?:earn points|ranked|leaderboard)|(?:join|joined) later.{0,100}(?:not count|not be ranked|not eligible|cannot|can't)|late joins?.{0,100}(?:not count|not be ranked|not eligible)/i;
   for (const item of Array.isArray(data.rankingRewards) ? data.rankingRewards : []) {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
-    if (victoryCondition.test(evidence) || eligibilityCondition.test(evidence)) {
+    if (byeCondition.test(evidence)) {
+      moved.push({ detail: "التحالفات التي تحصل على إعفاء من المواجهة (Bye) تتاح لها مكافآت الإعفاء فقط.", evidence, source: item.source });
+    } else if (victoryCondition.test(evidence) || eligibilityCondition.test(evidence)) {
       const isEligibility = eligibilityCondition.test(evidence);
       const horns = evidence.match(/(\d+)\s+or more horns?|at least\s+(\d+)\s+of the\s+(\d+)\s+available horns?/i);
       const stars = evidence.match(/(\d+)\s+or more stars?/i);
@@ -1612,24 +1615,17 @@ function cleanAllianceBrawlRankingRewards(data) {
             : "تُحتسب نقاط الحكام الموجودين في التحالف عند بدء المطابقة، ولا تُحتسب نقاط المنضمين بعد بدايتها.";
       } else if (horns) {
         const required = horns[1] || horns[2];
-        detail = horns[3]
-          ? `يفوز التحالف عند جمع ${required} أبواق على الأقل من أصل ${horns[3]}.`
-          : `يفوز التحالف عند جمع ${required} أبواق أو أكثر.`;
+        detail = horns[3] ? `يفوز التحالف عند جمع ${required} أبواق على الأقل من أصل ${horns[3]}.` : `يفوز التحالف عند جمع ${required} أبواق أو أكثر.`;
       } else if (stars) {
         detail = `يرتبط شرط الفوز بالحصول على ${stars[1]} نجوم أو أكثر.`;
       } else {
         detail = "يُحدد الفوز وفق شرط عدد الأبواق أو النجوم الوارد في المصدر.";
       }
       moved.push({ detail, evidence, source: item.source });
-    } else {
-      retained.push(item);
-    }
+    } else retained.push(item);
   }
   data.rankingRewards = deduplicateInfoItems(retained);
-  data.generalNotes = deduplicateInfoItems([
-    ...(Array.isArray(data.generalNotes) ? data.generalNotes : []),
-    ...moved,
-  ]);
+  data.generalNotes = deduplicateInfoItems([...(Array.isArray(data.generalNotes) ? data.generalNotes : []), ...moved]);
   return moved.length;
 }
 
@@ -2407,7 +2403,10 @@ function translateAllianceBrawlGeneralNote(item) {
   if (/Only governors? in the alliance at the moment the matchmaking phase starts/i.test(evidence)) return "يشترط للمشاركة واحتساب النقاط والظهور في الترتيب أن يكون الحاكم عضواً في التحالف عند بدء المطابقة، الساعة 23:00 بالتوقيت العالمي يوم الأحد.";
   if (/Governors in the alliance at the start of the event matchmaking can earn points/i.test(evidence)) return "تُحتسب نقاط الحكام الأعضاء في التحالف عند بدء المطابقة فقط، ولا تُحتسب نقاط من ينضم بعد بدايتها.";
   if (/Participation: Alliances eligible.*compete by completing daily themed tasks/i.test(evidence)) return "تتنافس التحالفات المؤهلة عبر تنفيذ مهام يومية ذات موضوعات مختلفة، وتجمع النقاط لصالح تحالفها بهدف التفوق على التحالف المنافس.";
-  if (/Rewards are given on both a daily basis and at the end of the event as a ranking reward/i.test(evidence)) return "تُمنح المكافآت يومياً وعند انتهاء الفعالية وفق الترتيب، كما تتيح صناديق المراحل الفردية الحصول على موارد نادرة وأساسية وقسائم القافلة.";
+  if (/Rewards are given on both a daily basis and at the end of the event as a ranking reward/i.test(evidence)) return "تُمنح مكافآت صناديق المراحل عند تحقيق أهداف النقاط، كما تُوزع مكافآت التحالف يومياً، وتُمنح مكافآت الترتيب عند انتهاء الفعالية.";
+  if (/Joining a new eligible alliance to continue earning personal points for the event/i.test(evidence)) return "يمكن للحاكم الانضمام إلى تحالف مؤهل لمواصلة كسب النقاط الشخصية، وفق شروط أهلية المشاركة واحتساب النقاط.";
+  if (/Your alliance wins if it has 7 or more horns/i.test(evidence)) return "يفوز التحالف إذا جمع 7 أبواق أو أكثر من إجمالي الأبواق المتاحة خلال الفعالية.";
+  if (/Only bye rewards available for alliances? (?:that )?(?:triggered|receive|got) bye/i.test(evidence)) return "التحالفات التي تحصل على إعفاء من المواجهة (Bye) تتاح لها مكافآت الإعفاء فقط.";
   if (/event begins right after the Kingdom of Power event/i.test(evidence)) return "تبدأ الفعالية بعد فعالية مملكة القوة في الممالك المؤهلة، وقد تتزامن مع فعالية إمبراطورية التاجر ومشروعات التسليح والضباط.";
   if (/Each day focuses on specific gameplay activities that grant event points/i.test(evidence)) return "يركز كل يوم على أنشطة لعب محددة تمنح نقاط الفعالية، وقد تختلف طبيعة المهام بحسب عمر المملكة وتقدمها.";
   if (/Daily chest personal points will not be cleared when leaving the alliance/i.test(evidence)) return "لا تُفقد النقاط الشخصية التي جُمعت لصندوق المكافآت اليومي عند مغادرة التحالف.";
@@ -2746,23 +2745,32 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     ? cleanAllianceBrawlRankingRewards(data)
     : 0;
 
-  data.staminaInformation = data.staminaInformation.map(item => ({
-    ...item,
-    detail: slug === "alliance-brawl" && /Speedup tasks count the speedup items you use/i.test(String(item.evidence || ""))
-      ? "تُحتسب نقاط مهام التسريع وفق عناصر التسريع التي تستخدمها."
-      : translateKnownTerms(item.detail),
-  }));
+  data.staminaInformation = data.staminaInformation
+    .filter(item => !(slug === "alliance-brawl" && /Duration:\s*6\.5 days total|Duration:\s*\d+(?:\.\d+)? days total/i.test(String(item.evidence || ""))))
+    .map(item => ({
+      ...item,
+      detail: slug === "alliance-brawl" && /Speedup tasks count the speedup items you use/i.test(String(item.evidence || ""))
+        ? "تُحتسب نقاط مهام التسريع وفق عناصر التسريع التي تستخدمها."
+        : translateKnownTerms(item.detail),
+    }));
 
   data.tips = data.tips
     .filter(item => !/^(?:Play the Game|Our Socials|Visit (?:the )?(?:game|website|page)|قم بزيارة صفحة (?:التحالف|اللعبة))$/i.test(
       String(item.evidence || "").trim()
     ))
+    .filter(item => !(slug === "alliance-brawl" && /Only Governors? in the alliance at the moment the matchmaking phase starts|Only governors? in the alliance at the moment the matchmaking phase starts|Governors in the alliance at the start of the event matchmaking can earn points/i.test(String(item.evidence || ""))))
     .map(item => ({
       ...item,
       detail: slug === "alliance-brawl" && /Rewards are shown for Town Center 30 in the most advanced kingdoms/i.test(String(item.evidence || ""))
         ? "القيم المعروضة للمكافآت تخص الممالك المتقدمة التي وصل فيها مركز المدينة إلى المستوى 30، وقد تختلف الكميات في الممالك الأحدث."
         : translateKnownTerms(item.detail),
     }));
+
+  if (slug === "alliance-brawl") {
+    data.strategies = data.strategies.filter(item =>
+      !/Only Governors? in the alliance at the moment the matchmaking phase starts|Only governors? in the alliance at the moment the matchmaking phase starts|Governors in the alliance at the start of the event matchmaking can earn points/i.test(String(item.evidence || ""))
+    );
+  }
 
   data.generalNotes = data.generalNotes.map(item => ({
     ...item,
