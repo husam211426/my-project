@@ -3462,6 +3462,9 @@ async function fetchKingshotCommandEventSource(eventName, eventSlug = "") {
         : "events";
       if (eventValue) searchArgs[kindKey] = eventValue;
     }
+    // Validate required search arguments with a placeholder query; each actual
+    // candidate is supplied separately below for exact-name matching.
+    searchArgs[queryKey] = String(eventName || "").trim() || "event";
     const requiredSearch = Array.isArray(searchSchema.required) ? searchSchema.required : [];
     const missingSearch = requiredSearch.filter(key => !Object.prototype.hasOwnProperty.call(searchArgs, key));
     if (missingSearch.length) throw new Error("Unsupported required search_database fields: " + missingSearch.join(", "));
@@ -3584,9 +3587,20 @@ async function fetchEventSources(slug, env = null) {
   // Use only concrete detail-page URLs discovered and stored during catalog extraction.
   // Constructing /events/{slug}/ for every host creates false 404s because source URL
   // patterns differ and canonical slugs may not match a site's native path.
-  const pageUrls = [...new Set(storedUrls)];
+  const canonicalSourceUrl = value => {
+    try {
+      const parsed = new URL(value);
+      parsed.hash = "";
+      parsed.search = "";
+      if (parsed.pathname.length > 1) parsed.pathname = parsed.pathname.replace(/\/+$/, "");
+      return parsed.href;
+    } catch {
+      return "";
+    }
+  };
+  const pageUrls = [...new Set(storedUrls.map(canonicalSourceUrl).filter(Boolean))];
   const initialResults=await mapWithConcurrency(pageUrls,4,pageUrl=>fetchEventPage(pageUrl));
-  const relatedUrls=[...new Set(initialResults.flatMap(x=>Array.isArray(x.relatedPages)?x.relatedPages:[]))].filter(x=>!pageUrls.includes(x));
+  const relatedUrls=[...new Set(initialResults.flatMap(x=>Array.isArray(x.relatedPages)?x.relatedPages:[]).map(canonicalSourceUrl).filter(Boolean))].filter(x=>!pageUrls.includes(x));
   const relatedResults=await mapWithConcurrency(relatedUrls,4,pageUrl=>fetchEventPage(pageUrl));
   const sourceResults=[...initialResults,...relatedResults];
   const eventRow = env?.KSHOT_DB
