@@ -87,13 +87,13 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v10-json-schema";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v11-small-json-chunks";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
 const VISION_AI_TIMEOUT_MS = 22000;
-const MAX_EVENT_ANALYSIS_TOKENS = 4000;
-const MAX_ANALYSIS_CHUNK_CHARS = 16000;
+const MAX_EVENT_ANALYSIS_TOKENS = 3000;
+const MAX_ANALYSIS_CHUNK_CHARS = 6000;
 
 const INFO_ARRAY_KEYS = [
   "tasks",
@@ -846,28 +846,20 @@ async function runAI(env, messages, maxTokens, timeoutMs = AI_TIMEOUT_MS) {
 
 const EVENT_ANALYSIS_JSON_SCHEMA = {
   "type": "object",
-  "additionalProperties": false,
   "properties": {
     "eventName": {
       "type": "string"
     },
     "description": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": "string"
     },
     "duration": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": "string"
     },
     "tasks": {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -890,7 +882,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -913,7 +904,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -936,7 +926,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -959,7 +948,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -982,7 +970,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -1005,7 +992,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -1028,7 +1014,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -1051,7 +1036,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -1074,7 +1058,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -1097,7 +1080,6 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "detail": {
             "type": "string"
@@ -1133,7 +1115,7 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
     "conflicts",
     "generalNotes"
   ]
-};
+}
 
 async function runAIWithModel(
   env,
