@@ -527,12 +527,27 @@ async function fetchWithTimeout(pageUrl, timeoutMs = SOURCE_TIMEOUT_MS) {
   }
 }
 
+async function mapWithConcurrency(items, concurrency, mapper) {
+  const values = Array.from(items || []);
+  const results = new Array(values.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(values.length, Math.max(1, Math.floor(Number(concurrency) || 1)));
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= values.length) return;
+      results[index] = await mapper(values[index], index);
+    }
+  }));
+  return results;
+}
+
 async function fetchEventCatalog() {
-  const sourceResults=await Promise.all(EVENT_SOURCES.map(async source=>{
+  const sourceResults=await mapWithConcurrency(EVENT_SOURCES,4,async source=>{
     try{const response=await fetchWithTimeout(source);if(!response.ok)return{source,success:false,status:response.status,events:[]};
       const html=await response.text();return{source,success:true,status:response.status,events:extractEventLinks(html,response.url||source)};
     }catch(error){return{source,success:false,status:0,events:[],error:String(error)};}
-  }));
+  });
   const supplemental=await Promise.all([
     (async()=>{const source="https://centurygames.helpshift.com/hc/en/140-kingshot/?l=en";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractHelpCenterEventSections(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
     (async()=>{const source="https://mobalyst.com/kingshot/guides";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractMobalystEventCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
@@ -3551,9 +3566,9 @@ async function fetchEventSources(slug, env = null) {
 
   const configuredUrls = EVENT_SOURCES.map(source => buildEventPageUrl(source, slug));
   const pageUrls=[...new Set([...storedUrls,...configuredUrls])];
-  const initialResults=await Promise.all(pageUrls.map(pageUrl=>fetchEventPage(pageUrl)));
+  const initialResults=await mapWithConcurrency(pageUrls,4,pageUrl=>fetchEventPage(pageUrl));
   const relatedUrls=[...new Set(initialResults.flatMap(x=>Array.isArray(x.relatedPages)?x.relatedPages:[]))].filter(x=>!pageUrls.includes(x));
-  const relatedResults=await Promise.all(relatedUrls.map(pageUrl=>fetchEventPage(pageUrl)));
+  const relatedResults=await mapWithConcurrency(relatedUrls,4,pageUrl=>fetchEventPage(pageUrl));
   const sourceResults=[...initialResults,...relatedResults];
   const eventRow = env?.KSHOT_DB
     ? await env.KSHOT_DB.prepare("SELECT english_name FROM events WHERE slug = ?").bind(slug).first().catch(() => null)
@@ -4634,8 +4649,10 @@ export default {
         "https://kingshotalmanach.com/",
         "https://kingshotpro.com/events-guide.html",
       ])];
-      const results = await Promise.all(
-        diagnosticSources.map(async source => {
+      const results = await mapWithConcurrency(
+        diagnosticSources,
+        4,
+        async source => {
           const startedAt = Date.now();
 
           try {
@@ -4659,7 +4676,7 @@ export default {
               error: String(error),
             };
           }
-        })
+        }
       );
 
       return jsonResponse({
@@ -4915,8 +4932,10 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/extract-events") {
-      const sourceResults = await Promise.all(
-        EVENT_SOURCES.map(async source => {
+      const sourceResults = await mapWithConcurrency(
+        EVENT_SOURCES,
+        4,
+        async source => {
           try {
             const response = await fetchWithTimeout(source);
 
@@ -4952,7 +4971,7 @@ export default {
               events: [],
             };
           }
-        })
+        }
       );
 
       const combinedEvents = [];
