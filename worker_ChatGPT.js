@@ -4774,7 +4774,7 @@ async function handleWorkerFetch(request, env) {
           for(const retrySlug of retrySlugs){
             await env.KSHOT_DB.prepare(
               `UPDATE event_sync_queue
-               SET status='pending',attempts=0,next_attempt_at=NULL,
+               SET status='pending',attempts=0,priority=0,next_attempt_at=NULL,
                    last_error=COALESCE(last_error,'Targeted manual retry requested'),
                    updated_at=CURRENT_TIMESTAMP
                WHERE event_slug=? AND status IN ('retry','needs_review','pending')`
