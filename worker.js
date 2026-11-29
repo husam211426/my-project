@@ -2948,9 +2948,31 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
        ON CONFLICT(slug) DO UPDATE SET
          english_name = excluded.english_name,
          arabic_name = COALESCE(events.arabic_name, excluded.arabic_name),
-         updated_at = CURRENT_TIMESTAMP`
+         updated_at = CURRENT_TIMESTAMP
+       WHERE events.english_name <> excluded.english_name
+          OR (events.arabic_name IS NULL AND excluded.arabic_name IS NOT NULL)`
     ).bind(slug, englishName, arabicName).run();
     eventsUpdated++;
+
+    await env.KSHOT_DB.prepare(
+      `INSERT INTO event_sync_queue
+         (event_slug, task_type, status, priority, created_at, updated_at)
+       SELECT ?, 'full_analysis', 'pending', 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+       WHERE NOT EXISTS (
+         SELECT 1 FROM event_details WHERE event_slug = ?
+       )
+       ON CONFLICT(event_slug) DO UPDATE SET
+         status = CASE
+           WHEN event_sync_queue.status IN ('completed', 'needs_review')
+             THEN 'pending'
+           ELSE event_sync_queue.status
+         END,
+         task_type = 'full_analysis',
+         updated_at = CURRENT_TIMESTAMP
+       WHERE NOT EXISTS (
+         SELECT 1 FROM event_details WHERE event_slug = ?
+       )`
+    ).bind(slug, slug, slug).run();
 
     for (const alias of arabicAliases) {
       const normalized = normalizeEventName(alias);
@@ -2977,10 +2999,7 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
       await env.KSHOT_DB.prepare(
         `INSERT INTO event_sources (event_slug, source_name, source_url, http_status, evidence_json, last_checked_at)
          VALUES (?, ?, ?, NULL, ?, CURRENT_TIMESTAMP)
-         ON CONFLICT(event_slug, source_url) DO UPDATE SET
-           source_name = excluded.source_name,
-           evidence_json = excluded.evidence_json,
-           last_checked_at = CURRENT_TIMESTAMP`
+         ON CONFLICT(event_slug, source_url) DO NOTHING`
       ).bind(slug, String(sourceRoot), sourceUrl, JSON.stringify({
         catalogTitle: englishName,
         catalogUrl: event.url || null,
@@ -3054,11 +3073,18 @@ async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisMo
     })).run();
   }
 
+  await env.KSHOT_DB.prepare(
+    `UPDATE event_sync_queue
+     SET status = ?, last_error = NULL, next_attempt_at = NULL,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE event_slug = ?`
+  ).bind(validation?.complete ? "completed" : "needs_review", slug).run();
+
   return { saved: true, slug, contentHash, sourceCount: (successfulSources || []).length };
 }
 
 async function getD1RecordCounts(env) {
-  const names = ["events", "event_aliases", "event_details", "event_sources", "sync_runs"];
+  const names = ["events", "event_aliases", "event_details", "event_sources", "sync_runs", "event_sync_queue"];
   const counts = {};
   for (const name of names) {
     const row = await env.KSHOT_DB.prepare(`SELECT COUNT(*) AS total FROM ${name}`).first();
@@ -3068,6 +3094,118 @@ async function getD1RecordCounts(env) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    const DAILY_CRON = "0 0 * * *";
+    const DAILY_ANALYSIS_LIMIT = 1;
+
+    if (controller.cron !== DAILY_CRON) {
+      console.log("Ignored unexpected cron expression:", controller.cron);
+      return;
+    }
+    if (!env.KSHOT_DB || !env.SYNC_SECRET) {
+      throw new Error("Daily sync requires KSHOT_DB and SYNC_SECRET.");
+    }
+
+    const workerBaseUrlRaw = String(
+      env.WORKER_PUBLIC_URL ||
+      "https://raspy-surf-714e.husam211426.workers.dev"
+    );
+    const workerBaseUrl = workerBaseUrlRaw.endsWith("/")
+      ? workerBaseUrlRaw.slice(0, -1)
+      : workerBaseUrlRaw;
+    const authHeaders = {
+      "Authorization": `Bearer ${env.SYNC_SECRET}`,
+      "Content-Type": "application/json",
+    };
+
+    const catalogResponse = await fetch(`${workerBaseUrl}/sync-events`, {
+      method: "POST",
+      headers: authHeaders,
+    });
+    if (!catalogResponse.ok) {
+      const errorText = await catalogResponse.text();
+      throw new Error(`Daily catalog sync failed (${catalogResponse.status}): ${errorText.slice(0, 500)}`);
+    }
+
+    await env.KSHOT_DB.prepare(
+      `UPDATE event_sync_queue
+       SET status = 'pending', updated_at = CURRENT_TIMESTAMP
+       WHERE status = 'processing'
+         AND last_attempt_at < datetime('now', '-1 day')`
+    ).run();
+
+    let processed = 0;
+    while (processed < DAILY_ANALYSIS_LIMIT) {
+      const task = await env.KSHOT_DB.prepare(
+        `SELECT event_slug
+         FROM event_sync_queue
+         WHERE status IN ('pending', 'retry')
+           AND (next_attempt_at IS NULL OR next_attempt_at <= CURRENT_TIMESTAMP)
+         ORDER BY priority ASC, created_at ASC
+         LIMIT 1`
+      ).first();
+      if (!task?.event_slug) break;
+
+      const slug = String(task.event_slug);
+      await env.KSHOT_DB.prepare(
+        `UPDATE event_sync_queue
+         SET status = 'processing',
+             attempts = attempts + 1,
+             last_attempt_at = CURRENT_TIMESTAMP,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE event_slug = ?`
+      ).bind(slug).run();
+
+      try {
+        const detailResponse = await fetch(
+          `${workerBaseUrl}/extract-event-details?slug=${encodeURIComponent(slug)}`,
+          { headers: authHeaders }
+        );
+        const detailResult = await detailResponse.json();
+        if (!detailResponse.ok || !detailResult?.success || !detailResult?.databaseSave?.saved) {
+          const failure = String(
+            detailResult?.analysisError ||
+            detailResult?.databaseSaveError ||
+            detailResult?.error ||
+            `HTTP ${detailResponse.status}`
+          ).slice(0, 1000);
+          await env.KSHOT_DB.prepare(
+            `UPDATE event_sync_queue
+             SET status = 'pending',
+                 last_error = ?,
+                 next_attempt_at = datetime('now', '+1 day'),
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE event_slug = ?`
+          ).bind(failure, slug).run();
+        } else {
+          await env.KSHOT_DB.prepare(
+            `UPDATE event_sync_queue
+             SET status = CASE WHEN status = 'processing' THEN 'completed' ELSE status END,
+                 last_error = NULL,
+                 next_attempt_at = NULL,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE event_slug = ?`
+          ).bind(slug).run();
+        }
+      } catch (error) {
+        await env.KSHOT_DB.prepare(
+          `UPDATE event_sync_queue
+           SET status = 'pending',
+               last_error = ?,
+               next_attempt_at = datetime('now', '+1 day'),
+               updated_at = CURRENT_TIMESTAMP
+           WHERE event_slug = ?`
+        ).bind(String(error).slice(0, 1000), slug).run();
+      }
+      processed++;
+    }
+
+    console.log("Daily Kingshot sync finished:", {
+      catalogStatus: catalogResponse.status,
+      analysesAttempted: processed,
+    });
+  },
+
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, {
@@ -3092,7 +3230,7 @@ export default {
       try {
         const ping = await env.KSHOT_DB.prepare("SELECT 1 AS connected").first();
         const tableResult = await env.KSHOT_DB.prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('events', 'event_aliases', 'event_details', 'event_sources', 'sync_runs') ORDER BY name"
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('events', 'event_aliases', 'event_details', 'event_sources', 'sync_runs', 'event_sync_queue') ORDER BY name"
         ).all();
         const indexResult = await env.KSHOT_DB.prepare(
           "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('idx_events_english_name', 'idx_events_arabic_name', 'idx_event_aliases_normalized', 'idx_event_sources_slug', 'idx_events_status') ORDER BY name"
@@ -3106,6 +3244,7 @@ export default {
           "event_details",
           "event_sources",
           "sync_runs",
+          "event_sync_queue",
         ];
         const expectedIndexes = [
           "idx_events_english_name",
@@ -3473,6 +3612,10 @@ export default {
           throw new Error("No event catalog source succeeded.");
         }
         const saveResult = await saveEventCatalogToD1(env, catalog.events || [], runId);
+        await env.KSHOT_DB.prepare(
+          "DELETE FROM sync_runs WHERE finished_at IS NOT NULL AND finished_at < datetime('now', '-90 days')"
+        ).run();
+
         const counts = await getD1RecordCounts(env);
 
         if (runId !== null) {
