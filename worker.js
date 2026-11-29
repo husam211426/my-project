@@ -4241,12 +4241,12 @@ export default {
           "/db-counts",
           "POST /sync-events (requires SYNC_SECRET)",
           "POST /backfill-events (requires SYNC_SECRET; body: {batchSize: 1..3})",
-          "/test-ai",
-          "/test-llama",
+          "GET /test-ai (requires SYNC_SECRET)",
+          "GET /test-llama (requires SYNC_SECRET)",
           "/recognize-event",
           "/test-sources",
           "/extract-events",
-          "/extract-event-details",
+          "GET /extract-event-details?slug=... (returns cached analysis when available; refresh=true requires SYNC_SECRET)",
         ],
       });
     }
