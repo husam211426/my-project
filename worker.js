@@ -216,6 +216,26 @@ function nameFromSlug(slug) {
   ).replace(/\b[a-z]/g, letter => letter.toUpperCase());
 }
 
+const EVENT_SLUG_ALIASES = {
+  "kingdom-of-power": "kvk",
+  "kingdom-of-power-event": "kvk",
+  "kingdom-of-power-guide": "kvk",
+  "kingdom-of-power-kvk": "kvk",
+  "kingdom-vs-kingdom": "kvk",
+  "bear-trap": "bear-hunt",
+  "bear-trap-event": "bear-hunt",
+  "bear-hunt-event": "bear-hunt",
+  "all-out-kill-event": "all-out",
+  "champions-way-event": "champions-way",
+  "kingdom-transfer-event": "kingdom-transfer",
+  "strongest-governor-event": "strongest-governor",
+};
+
+function canonicalizeEventSlug(value) {
+  const slug = String(value || "").trim().toLowerCase();
+  return EVENT_SLUG_ALIASES[slug] || slug;
+}
+
 
 const HELP_CENTER_EVENT_SECTIONS=new Set(["viking-vengeance","alliance-championship","castle-battle","cesares-fury","buccaneer-bounty","call-of-the-sovereign","mystic-divination","champagne-fair","fishing-tournament","alliance-brawl","merchant-empire","kingdom-of-power","kingdom-feast-2025","tri-alliance-clash","halloween-party-2025","thanksgiving-events-2025","mystic-trial","flamedragon-tyrant","treasure-raiders","swordland-summit-league","oasis-island","blizzard-brawl","fantasy-theater","kingdom-of-power-duel-of-the-elites","alchemy-junction","brew-workshop","finders-fortune"]);
 const MOBALYST_EVENT_GUIDES={"viking-vengeance":["Viking Vengeance","viking-vengeance"],"alliance-championship":["Alliance Championship","alliance-championship"],"events-guide":["Tri-Alliance Clash","tri-alliance-clash"],"swordland-summit-league":["Swordland Summit League","swordland-summit-league"],"swordland-showdown":["Swordland Showdown","swordland-showdown"],"kvk":["Kingdom of Power (KvK)","kvk"],"strongest-governor":["Strongest Governor","strongest-governor"],"castle-battle":["Castle Battle","castle-battle"],"mystic-trial":["Mystic Trial","mystic-trial"],"blizzard-brawl":["Blizzard Brawl","blizzard-brawl"],"bear-hunt":["Bear Hunt","bear-hunt"]};
@@ -524,8 +544,9 @@ async function fetchEventCatalog() {
 
   for (const result of sourceResults) {
     for (const event of result.events || []) {
-      const key = String(event.slug || "").toLowerCase();
+      const key = canonicalizeEventSlug(event.slug);
       if (!key) continue;
+      event.slug = key;
       const existing = bySlug.get(key);
       if (!existing) {
         bySlug.set(key, { ...event, sourcePages: [...(event.sourcePages || [])] });
@@ -3574,7 +3595,7 @@ async function saveEventCatalogToD1(env, events, syncRunId) {
   let sourcesSaved = 0;
 
   for (const event of events || []) {
-    const slug = String(event.slug || "").trim().toLowerCase();
+    const slug = canonicalizeEventSlug(event.slug);
     const englishName = String(event.name || nameFromSlug(slug)).trim();
     if (!validateSlug(slug) || !englishName) continue;
 
