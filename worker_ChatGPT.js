@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v17-low-signal-cleanup";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18-deterministic-alliance-brawl-rewards";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -830,6 +830,7 @@ function parseAIJson(content) {
     let cursor = 1;
     let recoveredCount = 0;
     let partial = false;
+    const completedArrayKeys = new Set();
 
     const skipSpace = index => {
       while (index < source.length && /\s/.test(source[index])) index++;
@@ -910,6 +911,7 @@ function parseAIJson(content) {
         }
         recovered[key] = items;
         recoveredCount++;
+        if (arrayFinished) completedArrayKeys.add(key);
         if (!arrayFinished) { partial = true; break; }
       } else {
         const valueEnd = readValueEnd(valueStart);
@@ -934,9 +936,13 @@ function parseAIJson(content) {
       break;
     }
 
-    if (!recoveredCount) {
-      throw new Error(`Invalid AI JSON: ${String(originalError)}`);
-    }
+    if (!recoveredCount) throw new Error(`Invalid AI JSON: ${String(originalError)}`);
+    const requiredRecoveryKeys=["eventName","description","duration","tasks","pointRules","milestones","milestoneRewards","rankingRewards","staminaInformation","tips","strategies","rewards","conflicts","generalNotes"];
+    const requiredRecoveryArrays=requiredRecoveryKeys.filter(key=>!["eventName","description","duration"].includes(key));
+    const allRequiredValuesRecovered=requiredRecoveryKeys.every(key=>Object.prototype.hasOwnProperty.call(recovered,key));
+    const allRequiredArraysClosed=requiredRecoveryArrays.every(key=>completedArrayKeys.has(key)&&Array.isArray(recovered[key]));
+    const requiredScalarsValid=typeof recovered.eventName==="string"&&(typeof recovered.description==="string"||recovered.description===null)&&(typeof recovered.duration==="string"||recovered.duration===null);
+    if(allRequiredValuesRecovered&&allRequiredArraysClosed&&requiredScalarsValid){recovered.__jsonEnvelopeRecovered=true;return recovered;}
     for (const key of ["tasks","pointRules","milestones","milestoneRewards","rankingRewards","staminaInformation","tips","strategies","rewards","conflicts","generalNotes"]) {
       if (!Array.isArray(recovered[key])) recovered[key] = [];
     }
@@ -1458,8 +1464,74 @@ function extractExplicitPointValue(text) {
   return null;
 }
 
+
+const ALLIANCE_BRAWL_DAYS=[
+{day:1,name:"صعود المدينة",pattern:/Rise of the City/i},
+{day:2,name:"تطوير الأبطال",pattern:/Hero Development/i},
+{day:3,name:"تدريب الحيوانات الأليفة",pattern:/Pet Training/i},
+{day:4,name:"تعزيز المعدات",pattern:/Gear Enhancement/i},
+{day:5,name:"تاجر التجارة",pattern:/Trade Baron/i},
+{day:6,name:"المنافسة الشاملة",pattern:/Full[- ]Scale Competition/i}];
+function parseAllianceBrawlRewardItems(rawRewards){
+const parts=String(rawRewards||"").trim().split(/\s*;\s*/).filter(Boolean);
+const translations=[
+[/^100 Enhancement XP Part$/i,"قطعة خبرة تعزيز 100"],
+[/^Bread \(Secured\)$/i,"خبز مؤمّن"],[/^Wood \(Secured\)$/i,"خشب مؤمّن"],
+[/^Stone \(Secured\)$/i,"حجر مؤمّن"],[/^Iron \(Secured\)$/i,"حديد مؤمّن"],
+[/^Lucky Hero Gear Chest$/i,"صندوق معدات بطل محظوظ"],[/^Caravan Voucher$/i,"قسيمة قافلة"],
+[/^Construction Speedup$/i,"تسريع البناء"],[/^Research Speedup$/i,"تسريع البحث"],
+[/^Training Speedup$/i,"تسريع التدريب"],[/^General Speedup$/i,"تسريع عام"],
+[/^Gems?$/i,"جواهر"],[/^Truegold$/i,"ذهب حقيقي"],[/^Elite Spices$/i,"توابل النخبة"],
+[/^Master's Manuscript$/i,"مخطوطة السيد"],[/^General Master Emblem$/i,"شارة السيد العامة"],
+[/^Mythic General Hero Shard$/i,"شظية بطل عام أسطوري"],[/^Charm Design$/i,"تصميم تعويذة"],
+[/^Charm Guide$/i,"دليل تعويذة"],[/^Artisan's Vision$/i,"رؤية الحرفي"],[/^Forgehammer$/i,"مطرقة حدادة"]];
+const out=[];
+for(const part of parts){
+const qm=part.match(/^([\d,]+)\s*[×xX]\s*(.+)$/),dm=part.match(/^([\d,]+)\s+(.+)$/);
+let count=1,name=part;
+if(qm){count=Number(qm[1].replace(/,/g,""));name=qm[2].trim();}
+else if(dm&&/^Gems?$/i.test(dm[2].trim())){count=Number(dm[1].replace(/,/g,""));name=dm[2].trim();}
+if(!Number.isFinite(count)||count<=0)continue;
+const timed=name.match(/^([\d,.]+)m\s+(.+?)\s+Speedup$/i);
+const amount=name.match(/^([\d,.]+[kKmM])\s+(.+)$/);
+let translated;
+if(timed){const m=translations.find(([p])=>p.test(timed[2]+" Speedup"));translated=`${Number(timed[1].replace(/,/g,""))} دقائق من ${m?m[1]:translateRewardName(timed[2]+" Speedup")}`;}
+else if(amount){const n=normalizeRewardAmount(amount[1]),m=translations.find(([p])=>p.test(amount[2]));translated=`${n} ${m?m[1]:translateRewardName(amount[2])}`;}
+else{const m=translations.find(([p])=>p.test(name));translated=m?m[1]:translateRewardName(name);}
+if(!translated||/[A-Za-z]/.test(translated))continue;
+out.push({count,amount:"",raw:part,rawName:name,translatedName:translated,formatted:`${count.toLocaleString("en-US")} × ${translated}`});
+}
+return out;
+}
+function extractAllianceBrawlMilestones(sourceParts){
+const found=new Map();
+for(const part of sourceParts||[]){
+const source=String(part.source||"");if(!/ks-toolkit\.com/i.test(source))continue;
+const lines=String(part.structuredText||part.text||"").split(/\r?\n/);let active=false,day=null;
+for(const raw of lines){
+const line=String(raw||"").trim();if(!line)continue;
+if(/Daily point targets/i.test(line)){active=true;day=null;continue;}
+if(active&&/^(?:Schedule|Related data|Strategy guides|References|At a glance)\b/i.test(line)){active=false;day=null;continue;}
+if(!active)continue;
+const d=ALLIANCE_BRAWL_DAYS.find(x=>x.pattern.test(line));if(d){day=d;continue;}
+if(!day)continue;
+const m=line.match(/^([\d,]+)\s*\|\s*(.+)$/);if(!m||!/[×xX]/.test(m[2]))continue;
+const points=Number(m[1].replace(/,/g,"")),targets=day.day===6?[100,37500,75000,125000,187500]:[100,25000,50000,87500,125000];
+if(!targets.includes(points))continue;
+const key=day.day+":"+points;if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:String(day.day),dayName:day.name,evidence:line,source});
+}
+}
+return [...found.values()].sort((a,b)=>Number(a.type)-Number(b.type)||a.number-b.number);
+}
+function extractAllianceBrawlRankingRewards(sourceParts){
+const out=[],pattern=/With at least 300,000 Personal Points, in an alliance that reached 20,000,000 Alliance Points, the alliance[’']s top 50 get ranking rewards, larger for a winning alliance and a higher Star Rating\./i;
+for(const part of sourceParts||[]){const m=String(part.structuredText||part.text||"").match(pattern);if(m)out.push({detail:"تُمنح مكافآت الترتيب لأفضل 50 لاعباً داخل التحالف عند تحقيق 300,000 نقطة شخصية على الأقل و20,000,000 نقطة للتحالف، وتزداد المكافآت للتحالف الفائز ومع ارتفاع تقييم النجوم.",evidence:m[0],source:part.source});}
+return deduplicateInfoItems(out);
+}
+
 /* استخراج المراحل من نص المصدر */
 function extractExpectedMilestones(sourceParts) {
+  const ab=extractAllianceBrawlMilestones(sourceParts);if(ab.length)return ab;
   const expected = new Map();
 
   for (const part of sourceParts || []) {
@@ -1507,16 +1579,14 @@ function extractExpectedMilestones(sourceParts) {
   });
 }
 
-function extractMilestoneNumber(item) {
-  const text = `${item?.detail || ""} ${item?.evidence || ""}`;
-  const match = text.match(/(?:المرحلة|Milestone)\s*#?\s*(\d+)/i);
-  return match ? Number(match[1]) : null;
+function extractMilestoneNumber(item){
+const text=`${item?.detail||""} ${item?.evidence||""}`;
+const m=text.match(/(?:المرحلة|Milestone)\s*#?\s*(\d+)/i);return m?Number(m[1]):null;
 }
-
-function extractMilestoneType(item) {
-  const text = `${item?.detail || ""} ${item?.evidence || ""}`;
-  const match = text.match(/(?:Armament\s*Type\s*|نوع\s*التسليح\s*)([12])/i);
-  return match ? match[1] : null;
+function extractMilestoneType(item){
+const text=`${item?.detail||""} ${item?.evidence||""}`;
+const arm=text.match(/(?:Armament\s*Type\s*|نوع\s*التسليح\s*)([12])/i);if(arm)return arm[1];
+const day=text.match(/(?:Day\s*|اليوم\s*)([1-6])/i);return day?day[1]:null;
 }
 
 function normalizeRewardAmount(raw) {
@@ -1586,7 +1656,8 @@ function cleanMilestoneRewardTail(value) {
 /* استخراج المكافآت مع العدد والوحدة والاسم */
 function extractRewardsFromMilestoneEvidence(evidence) {
   const text = String(evidence || "");
-
+  const tableRewardMatch=text.match(/^\s*[\d,]+\s*\|\s*(.+)$/m);
+  if(tableRewardMatch)return parseAllianceBrawlRewardItems(tableRewardMatch[1]);
   const targetMatch = text.match(
     /Target\s*Point(?:\(s\))?\s*:\s*[\d,]+\s*[–—-]\s*(.*)$/i
   );
@@ -1678,9 +1749,9 @@ function extractRewardsFromMilestoneEvidence(evidence) {
   return rewards;
 }
 
-function buildMilestoneDetail(milestone) {
-  const typeLabel = milestone.type ? ` (نوع التسليح ${milestone.type})` : "";
-  return `المرحلة ${milestone.number}${typeLabel}: الهدف ${milestone.points.toLocaleString("en-US")} نقطة`;
+function buildMilestoneDetail(milestone){
+const label=milestone.type?(/^[1-6]$/.test(String(milestone.type))?` (اليوم ${milestone.type} — ${milestone.dayName||""})`:` (نوع التسليح ${milestone.type})`):"";
+return `المرحلة ${milestone.number}${label}: الهدف ${milestone.points.toLocaleString("en-US")} نقطة`;
 }
 
 function buildMilestoneRewardDetail(milestone) {
@@ -2509,7 +2580,10 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
   }));
 
   let acceptedModelTasks = [];
-  if (sourceTasks.length > 0) {
+  if (slug === "alliance-brawl") {
+    acceptedModelTasks = [];
+    data.tasks = sourceTasks;
+  } else if (sourceTasks.length > 0) {
     const sourceEvidence = new Set(
       sourceTasks.map(item =>
         normalizeTextForComparison(item.evidence)
@@ -2537,12 +2611,8 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
 
   data.rankingRewards = data.rankingRewards
     .filter(item => !/All members will receive this reward/i.test(String(item.evidence || "")))
-    .map(item => ({
-      ...item,
-      detail: /Performance rewards based on alliance ranking and Star Rating/i.test(String(item.evidence || ""))
-        ? "تُحدد مكافآت الأداء وفق ترتيب التحالف وتقييم النجوم، ويؤثر الفوز في مستوى المكافآت النهائية."
-        : translateKnownTerms(item.detail),
-    }));
+    .map(item => ({...item,detail:/Performance rewards based on alliance ranking and Star Rating/i.test(String(item.evidence||""))?"تُحدد مكافآت الأداء وفق ترتيب التحالف وتقييم النجوم، ويؤثر الفوز في مستوى المكافآت النهائية.":translateKnownTerms(item.detail)}));
+  if(slug==="alliance-brawl")data.rankingRewards=deduplicateInfoItems([...data.rankingRewards,...extractAllianceBrawlRankingRewards(sourceParts)]);
 
   data.staminaInformation = data.staminaInformation.map(item => ({
     ...item,
@@ -2726,6 +2796,8 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     genericGeneralNotesRepaired: genericGeneralNotesRepaired.length,
     genericGeneralNoteRepairPaths: genericGeneralNotesRepaired,
     sourcePointRulesRecovered: sourcePointRules.length,
+    allianceBrawlMilestonesRecovered:slug==="alliance-brawl"?extractAllianceBrawlMilestones(sourceParts).length:0,
+    allianceBrawlRankingRulesRecovered:slug==="alliance-brawl"?extractAllianceBrawlRankingRewards(sourceParts).length:0,
     aggregatePointRulesRemoved: aggregatePointRulesRemoved.length,
     aggregatePointRulePaths: aggregatePointRulesRemoved,
     governorDuelFactsRecovered: governorDuelFactsRecovered.length,
@@ -3199,6 +3271,7 @@ function buildEventPrompts(slug, sourceParts) {
 - detail: عربي واضح ومحدد، بحد أقصى 180 حرفاً. تجنب العناوين العامة مثل "النقاط" و"المكافآت" و"النصائح" و"العب اللعبة".
 - evidence: اقتباس حرفي متصل من المصدر نفسه، بحد أقصى 260 حرفاً، دون حذف داخلي أو (...). لا تختصر صفوف المكافآت أو جداول النقاط إذا كان الاختصار سيحذف كمية أو وحدة أو قيمة.
 - في tasks استخرج كل فعل أو مهمة صريحة يستطيع اللاعب تنفيذها، ولا تخلط بينها وبين وصف نظام الفعالية.
+- في مواجهة التحالف تحديداً، اترك tasks فارغة؛ أنشطة الأيام الستة وقيمها تُحفظ في pointRules، وصناديق كل يوم في milestones وmilestoneRewards.
 - في pointRules لا تكرر عشرات الصفوف الرقمية التي تظهر كسطور مستقلة بصيغة النشاط ثم عدد points أو بصيغة عدد points per، لأن Worker يستخرج هذه الصفوف آلياً مع أدلتها. ركّز فقط على قواعد النقاط التي لا يمكن التقاطها كسطر رقمي مستقل، وباختصار.
 - في milestoneRewards لا تكتب مكافأة عامة أو عنواناً فقط؛ اذكر الكميات والأسماء والوحدات التي تظهر بوضوح في المصدر، واترك المكافأة فارغة عند تعذر قراءتها.
 - source: رابط المصدر الذي يحتوي الاقتباس حرفياً.
@@ -3734,18 +3807,22 @@ async function analyzeEvent(env, slug, successfulSources) {
       status: "success",
       elapsedMs: Date.now() - chunkStartedAt,
       responseCharacters: chunkResponseCharacters,
+      partialJsonRecovered: parsed?.__partialJsonRecovered === true,
+      jsonEnvelopeRecovered: parsed?.__jsonEnvelopeRecovered === true,
     });
   }
 
   // Optional image inference runs after text so it cannot consume the budget
   // needed to recover the event rules, tasks, and rewards from source pages.
-  imageVisionDiagnostics = await extractMilestonesFromImages(env, sourceParts);
+  imageVisionDiagnostics = slug==="alliance-brawl"?{enabled:false,skipped:true,reason:"تم استخراج مكافآت المراحل من جدول نصي منظم؛ لا حاجة لتحليل صورة إضافية.",candidateImages:0,analyzedImages:0,recoveredMilestones:0,imageResults:[]}:await extractMilestonesFromImages(env,sourceParts);
 
   try {
     const analysisResult = mergeChunkAnalyses(chunkResults);
     const analysis = normalizeAnalysisResult(analysisResult, sourceParts, slug);
     const validation = validateEventAnalysis(analysis, sourceParts);
-    const partialJsonRecovered = chunkResults.some(item => item.data?.__partialJsonRecovered === true);
+    const partialJsonRecovered=chunkResults.some(item=>item.data?.__partialJsonRecovered===true);
+    const jsonEnvelopeRecoveredChunks=chunkResults.map((item,index)=>item.data?.__jsonEnvelopeRecovered===true?index+1:null).filter(Boolean);
+    if(jsonEnvelopeRecoveredChunks.length){validation.jsonEnvelopeRecovered=true;validation.jsonEnvelopeRecoveredChunks=jsonEnvelopeRecoveredChunks;}
     if (partialJsonRecovered) {
       validation.complete = false;
       validation.partialJsonRecovered = true;
