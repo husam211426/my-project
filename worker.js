@@ -4329,6 +4329,7 @@ export default {
           "/test-sources",
           "/extract-events",
           "GET /extract-event-details?slug=... (returns cached analysis when available; refresh=true requires SYNC_SECRET)",
+          "GET /test-event-sources?slug=... (requires SYNC_SECRET; read-only source diagnostics)",
         ],
       });
     }
@@ -4818,7 +4819,7 @@ export default {
           if(!catalogResponse.ok||!catalogResult?.success)return jsonResponse({success:false,stage:"CATALOG_SYNC",error:catalogResult?.error||`Catalog sync failed: HTTP ${catalogResponse.status}`,catalogResult,elapsedMs:Date.now()-startedAt},502);
         }
         if(retryFailed)await env.KSHOT_DB.prepare(
-          `UPDATE event_sync_queue SET status='pending',next_attempt_at=NULL,last_error=COALESCE(last_error,'Manual retry requested'),updated_at=CURRENT_TIMESTAMP WHERE status='retry' AND attempts<3`
+          `UPDATE event_sync_queue SET status='pending',attempts=0,next_attempt_at=NULL,last_error=COALESCE(last_error,'Manual retry requested'),updated_at=CURRENT_TIMESTAMP WHERE status IN ('retry','needs_review')`
         ).run();
 
         // Recover abandoned work from interrupted manual backfill calls.
@@ -4866,7 +4867,10 @@ export default {
               new URL(`/extract-event-details?slug=${encodeURIComponent(slug)}&refresh=true`, request.url),
               { headers: { "Authorization": `Bearer ${env.SYNC_SECRET}` } }
             );
-            const detailResult = await detailResponse.json().catch(() => null);
+            const detailContentType = detailResponse.headers.get("content-type") || "";
+            const detailRawBody = await detailResponse.text();
+            let detailResult = null;
+            try { detailResult = JSON.parse(detailRawBody); } catch {}
             const saved = Boolean(detailResponse.ok && detailResult?.success && detailResult?.databaseSave?.saved);
 
             if (saved) {
@@ -4895,6 +4899,13 @@ export default {
                 slug,
                 success: false,
                 error: failure,
+                detailEndpoint: {
+                  requestedUrl: new URL(`/extract-event-details?slug=${encodeURIComponent(slug)}&refresh=true`, request.url).href,
+                  responseUrl: detailResponse.url || null,
+                  httpStatus: detailResponse.status,
+                  contentType: detailContentType,
+                  responseBodyPreview: detailRawBody.slice(0, 1800),
+                },
                 sourceDiagnostics: Array.isArray(detailResult?.sourceResults)
                   ? detailResult.sourceResults.map(item => ({
                       source: item.source || null,
@@ -5050,6 +5061,45 @@ export default {
           ? {}
           : { error: "تعذر استخراج قائمة الفعاليات من جميع المصادر." }),
       }, extractionSucceeded ? 200 : 502);
+    }
+
+    if (request.method === "GET" && url.pathname === "/test-event-sources") {
+      const suppliedSecret = request.headers.get("Authorization") || "";
+      if (!env.SYNC_SECRET || suppliedSecret !== `Bearer ${env.SYNC_SECRET}`) {
+        return jsonResponse({ success: false, error: "Unauthorized" }, 401);
+      }
+      if (!env.KSHOT_DB) return jsonResponse({ success: false, error: "D1 binding KSHOT_DB is unavailable." }, 500);
+      const slug = canonicalizeEventSlug(String(url.searchParams.get("slug") || "").trim().toLowerCase());
+      if (!slug || !validateSlug(slug)) return jsonResponse({ success: false, error: "A valid event slug is required." }, 400);
+      const startedAt = Date.now();
+      const stored = await env.KSHOT_DB.prepare(
+        "SELECT source_name, source_url, http_status, evidence_json, last_checked_at FROM event_sources WHERE event_slug = ? ORDER BY source_name, source_url"
+      ).bind(slug).all();
+      const fetched = await fetchEventSources(slug, env);
+      return jsonResponse({
+        success: fetched.success,
+        test: "read_only_event_source_diagnostics",
+        readOnly: true,
+        slug,
+        storedSourceCount: (stored.results || []).length,
+        storedSources: (stored.results || []).map(row => ({
+          sourceName: row.source_name,
+          sourceUrl: row.source_url,
+          lastHttpStatus: row.http_status,
+          lastCheckedAt: row.last_checked_at,
+          evidence: (() => { try { return JSON.parse(row.evidence_json || "{}"); } catch { return null; } })(),
+        })),
+        sourceResults: fetched.sourceResults.map(item => ({
+          source: item.source || null,
+          success: Boolean(item.success),
+          status: Number(item.status || 0),
+          title: item.title || null,
+          textLength: Number(item.textLength || item.structuredTextLength || 0),
+          error: item.error || null,
+        })),
+        successfulSourceCount: fetched.successfulSources.length,
+        elapsedMs: Date.now() - startedAt,
+      });
     }
 
     if (
