@@ -3863,14 +3863,18 @@ export default {
       if (!task?.event_slug) break;
 
       const slug = String(task.event_slug);
-      await env.KSHOT_DB.prepare(
+      const claim = await env.KSHOT_DB.prepare(
         `UPDATE event_sync_queue
          SET status = 'processing',
              attempts = attempts + 1,
              last_attempt_at = CURRENT_TIMESTAMP,
              updated_at = CURRENT_TIMESTAMP
-         WHERE event_slug = ?`
+         WHERE event_slug = ?
+           AND status IN ('pending', 'retry')
+           AND (next_attempt_at IS NULL OR next_attempt_at <= CURRENT_TIMESTAMP)`
       ).bind(slug).run();
+
+      if (!claim.meta?.changes) continue;
 
       try {
         const detailResponse = await fetch(
@@ -3893,7 +3897,10 @@ export default {
                  updated_at = CURRENT_TIMESTAMP
              WHERE event_slug = ?`
           ).bind(failure, slug).run();
-        } else {
+        } else if (
+          detailResult?.databaseSave?.validationComplete === true &&
+          detailResult?.databaseSave?.preservedPreviousAnalysis !== true
+        ) {
           await env.KSHOT_DB.prepare(
             `UPDATE event_sync_queue
              SET status = CASE WHEN status = 'processing' THEN 'completed' ELSE status END,
@@ -3950,7 +3957,7 @@ export default {
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('events', 'event_aliases', 'event_details', 'event_sources', 'sync_runs', 'event_sync_queue') ORDER BY name"
         ).all();
         const indexResult = await env.KSHOT_DB.prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('idx_events_english_name', 'idx_events_arabic_name', 'idx_event_aliases_normalized', 'idx_event_sources_slug', 'idx_events_status') ORDER BY name"
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('idx_events_english_name', 'idx_events_arabic_name', 'idx_event_aliases_normalized', 'idx_event_sources_slug', 'idx_events_status', 'idx_event_sync_queue_status_priority') ORDER BY name"
         ).all();
 
         const tables = (tableResult.results || []).map(row => row.name);
@@ -3969,6 +3976,7 @@ export default {
           "idx_event_aliases_normalized",
           "idx_event_sources_slug",
           "idx_events_status",
+          "idx_event_sync_queue_status_priority",
         ];
         const missingTables = expectedTables.filter(name => !tables.includes(name));
         const missingIndexes = expectedIndexes.filter(name => !indexes.includes(name));
