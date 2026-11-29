@@ -3110,8 +3110,26 @@ async function callKingshotCommandMcp(payload) {
     const raw = await response.text();
     if (!response.ok) throw new Error(`KingshotCommand MCP HTTP ${response.status}: ${raw.slice(0, 300)}`);
     let data;
-    try { data = JSON.parse(raw); }
-    catch { throw new Error("KingshotCommand MCP returned a non-JSON response."); }
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      // Streamable HTTP may return a Server-Sent Events stream instead of JSON.
+      const messages = raw
+        .split(/\\r?\\n/)
+        .filter(line => /^data\\s*:/i.test(line))
+        .map(line => line.replace(/^data\\s*:/i, "").trim())
+        .filter(Boolean)
+        .map(line => {
+          try { return JSON.parse(line); } catch { return null; }
+        })
+        .filter(Boolean);
+      data = messages.find(message =>
+        message.id === payload.id && (message.result || message.error)
+      ) || messages.find(message => message.result || message.error) || null;
+      if (!data) {
+        throw new Error("KingshotCommand MCP returned neither JSON nor a parseable SSE JSON-RPC response.");
+      }
+    }
     if (data?.error) throw new Error(data.error.message || "KingshotCommand MCP JSON-RPC error");
     if (data?.result?.isError) {
       const message = (data.result.content || []).map(item => item.text || "").join("\\n");
