@@ -269,7 +269,13 @@ function extractEventLinks(html, source) {
         ? decodeHtmlEntities(titleMatch[1] || titleMatch[2] || "").trim()
         : "";
       const anchorText = htmlToText(innerHtml);
-      const title = attributeTitle || anchorText || nameFromSlug(slug);
+      const isKingshotCommand = /(^|\.)kingshotcommand\.com$/i.test(pageUrl.hostname);
+      const commandHeading = innerHtml.match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i);
+      const title = attributeTitle || (
+        isKingshotCommand
+          ? (commandHeading ? htmlToText(commandHeading[1]) : nameFromSlug(slug))
+          : (anchorText || nameFromSlug(slug))
+      );
 
       events.push({
         name: title,
