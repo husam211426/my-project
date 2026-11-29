@@ -4626,8 +4626,16 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/test-sources") {
+      const diagnosticSources = [...new Set([
+        ...EVENT_SOURCES,
+        "https://centurygames.helpshift.com/hc/en/140-kingshot/?l=en",
+        "https://mobalyst.com/kingshot/guides",
+        "https://www.kingshotguide.org/guide",
+        "https://kingshotalmanach.com/",
+        "https://kingshotpro.com/events-guide.html",
+      ])];
       const results = await Promise.all(
-        EVENT_SOURCES.map(async source => {
+        diagnosticSources.map(async source => {
           const startedAt = Date.now();
 
           try {
