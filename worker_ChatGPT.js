@@ -2457,22 +2457,22 @@ function translateAllianceBrawlGeneralNote(item) {
 function cleanAllianceBrawlSectionQuality(data) {
   const stats = { rankingRewardsRemoved: 0, generalNotesRemoved: 0, tipsTranslated: 0, tipsRemoved: 0, staminaItemsRemoved: 0, englishItemsRemoved: 0 };
 
-  const rewardEvidence = /\\b(?:rewards?|receive|receives|received|bonus|prizes?|rewarded|gets? rewards?)\\b/i;
+  const rewardEvidence = /\b(?:rewards?|receive|receives|received|bonus|prizes?|rewarded|gets? rewards?)\b/i;
   const promotionalEvidence = /Join thousands of players|comprehensive guide|complete day-by-day guide|mastered the Alliance Brawl/i;
   const rankingBefore = Array.isArray(data.rankingRewards) ? data.rankingRewards : [];
   data.rankingRewards = rankingBefore.filter(item => {
-    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     const detail = String(item?.detail || "");
     const isRealRewardEvidence = rewardEvidence.test(evidence) && !promotionalEvidence.test(evidence);
     const isDeterministicReward = /Top contributing players from both alliances receive bonus rewards|Additionally, all players will receive base rewards|Performance rewards based on alliance ranking and Star Rating|Alliance rewards based on daily performance/i.test(evidence);
     const keep = isRealRewardEvidence || isDeterministicReward;
     if (!keep) stats.rankingRewardsRemoved++;
-    return keep && !/المركز الأول:\\s*4 قرون/i.test(detail);
+    return keep && !/المركز الأول:\s*4 قرون/i.test(detail);
   });
 
   const notesBefore = Array.isArray(data.generalNotes) ? data.generalNotes : [];
   data.generalNotes = notesBefore.filter(item => {
-    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     const detail = String(item?.detail || "");
     const falseDuration = /Your complete day-by-day guide for the KING SHOT Alliance Brawl event|The Alliance Brawl is a 6-day event/i.test(evidence) ||
       /يستمر الحدث لمدة 7 أيام|تستمر الفعالية 7 أيام/i.test(detail);
@@ -2481,7 +2481,7 @@ function cleanAllianceBrawlSectionQuality(data) {
     if (falseDuration || unsupportedHornReward) stats.generalNotesRemoved++;
     return !falseDuration && !unsupportedHornReward;
   }).map(item => {
-    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
     if (/It is highly recommended that you save all your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
       detail = "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس.";
@@ -2502,20 +2502,20 @@ function cleanAllianceBrawlSectionQuality(data) {
 
   const tipsBefore = Array.isArray(data.tips) ? data.tips : [];
   data.tips = tipsBefore.filter(item => {
-    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     if (/Only Governors? in the alliance at the moment the matchmaking phase starts|Governors in the alliance at the start of the event matchmaking can earn points|Please remain in the alliance you wish to participate/i.test(evidence)) {
       stats.tipsRemoved++;
       return false;
     }
     return true;
   }).map(item => {
-    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
     if (/save all your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
       detail = "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس.";
       stats.tipsTranslated++;
     }
-    if (/[A-Za-z]{3,}/.test(detail) && !/\\b(?:UTC|Truegold|Mithril|Widget)\\b/.test(detail)) {
+    if (/[A-Za-z]{3,}/.test(detail) && !/\b(?:UTC|Truegold|Mithril|Widget)\b/.test(detail)) {
       stats.tipsRemoved++;
       return null;
     }
@@ -2525,7 +2525,7 @@ function cleanAllianceBrawlSectionQuality(data) {
   const strategiesBefore = Array.isArray(data.strategies) ? data.strategies : [];
   data.strategies = strategiesBefore.filter(item => {
     const detail = String(item?.detail || "");
-    if (/[A-Za-z]{3,}/.test(detail) && !/\\b(?:UTC|Truegold|Mithril|Widget)\\b/.test(detail)) {
+    if (/[A-Za-z]{3,}/.test(detail) && !/\b(?:UTC|Truegold|Mithril|Widget)\b/.test(detail)) {
       stats.englishItemsRemoved++;
       return false;
     }
@@ -2536,7 +2536,7 @@ function cleanAllianceBrawlSectionQuality(data) {
   data.staminaInformation = staminaBefore.filter(item => {
     const evidence = String(item?.evidence || "");
     const detail = String(item?.detail || "");
-    const relevant = /\\b(?:stamina|energy|energy points)\\b|\\b(?:الطاقة|نقاط الطاقة)\\b/i.test(evidence + " " + detail);
+    const relevant = /\b(?:stamina|energy|energy points)\b|\b(?:الطاقة|نقاط الطاقة)\b/i.test(evidence + " " + detail);
     if (!relevant) stats.staminaItemsRemoved++;
     return relevant;
   }).map(item => ({ ...item, detail: translateKnownTerms(item.detail) }));
