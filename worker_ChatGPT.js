@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18-deterministic-alliance-brawl-rewards";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.1-structured-table-milestones";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1506,8 +1506,30 @@ return out;
 function extractAllianceBrawlMilestones(sourceParts){
 const found=new Map();
 for(const part of sourceParts||[]){
-const source=String(part.source||"");if(!/ks-toolkit\.com/i.test(source))continue;
-const lines=String(part.structuredText||part.text||"").split(/\r?\n/);let active=false,day=null;
+const source=String(part.source||"");if(!source.includes("ks-toolkit.com"))continue;
+const tables=Array.isArray(part.structuredContent?.tables)?part.structuredContent.tables:[];
+const rewardTables=tables.filter(table=>{
+if(!Array.isArray(table)||!Array.isArray(table[0])||table[0].length<2)return false;
+return /^points?$/i.test(String(table[0][0]).trim())&&/^rewards?$/i.test(String(table[0][1]).trim());
+});
+if(rewardTables.length>=6){
+for(let dayIndex=0;dayIndex<6;dayIndex++){
+const day=ALLIANCE_BRAWL_DAYS[dayIndex],table=rewardTables[dayIndex];
+for(const row of table.slice(1)){
+if(!Array.isArray(row)||row.length<2)continue;
+const points=Number(String(row[0]||"").replace(/,/g,"").trim());
+const rewardText=String(row[1]||"").trim();
+const targets=day.day===6?[100,37500,75000,125000,187500]:[100,25000,50000,87500,125000];
+if(!targets.includes(points)||!/[×xX]/.test(rewardText))continue;
+const evidence=String(row[0]).trim()+" | "+rewardText;
+const key=day.day+":"+points;
+if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:String(day.day),dayName:day.name,evidence,source});
+}
+}
+continue;
+}
+const lines=String(part.structuredText||part.text||"").split(/\r?\n/);
+let active=false,day=null;
 for(const raw of lines){
 const line=String(raw||"").trim();if(!line)continue;
 if(/Daily point targets/i.test(line)){active=true;day=null;continue;}
@@ -1518,7 +1540,8 @@ if(!day)continue;
 const m=line.match(/^([\d,]+)\s*\|\s*(.+)$/);if(!m||!/[×xX]/.test(m[2]))continue;
 const points=Number(m[1].replace(/,/g,"")),targets=day.day===6?[100,37500,75000,125000,187500]:[100,25000,50000,87500,125000];
 if(!targets.includes(points))continue;
-const key=day.day+":"+points;if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:String(day.day),dayName:day.name,evidence:line,source});
+const key=day.day+":"+points;
+if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:String(day.day),dayName:day.name,evidence:line,source});
 }
 }
 return [...found.values()].sort((a,b)=>Number(a.type)-Number(b.type)||a.number-b.number);
