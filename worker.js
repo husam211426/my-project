@@ -207,6 +207,86 @@ function extractAlmanachEventCatalog(html,source){
   }catch{}}
  return out;
 }
+
+const KINGSHOTPRO_EVENT_SLUGS = {
+  "blizzard brawl":"blizzard-brawl",
+  "duel of the elites":"kingdom-of-power-duel-of-the-elites",
+  "governor duel":"governor-duel",
+  "swordland summit league":"swordland-summit-league",
+  "finder s fortune":"finders-fortune",
+  "fantasy theater":"fantasy-theater",
+  "brew workshop":"brew-workshop",
+  "kingdom of power kvk svs":"kvk",
+  "alliance championship":"alliance-championship",
+  "swordland showdown":"swordland-showdown",
+  "viking vengeance":"viking-vengeance",
+  "tri alliance clash":"tri-alliance-clash",
+  "alliance brawl":"alliance-brawl",
+  "sanctuary battle":"sanctuary-battle",
+  "flamedragon tyrant":"flamedragon-tyrant",
+  "outpost battle":"outpost-battle",
+  "all out":"all-out",
+  "bear trap bear hunt":"bear-hunt",
+  "eternity s reach":"eternitys-reach",
+  "mystic trial":"mystic-trial",
+  "mystic divination":"mystic-divination",
+  "kingdom transfer":"kingdom-transfer",
+  "merchant empire":"merchant-empire",
+  "cesares fury":"cesares-fury",
+  "forsaken temple":"forsaken-temple",
+  "fishing tournament":"fishing-tournament",
+  "treasure raiders":"treasure-raiders",
+  "buccaneer bounty":"buccaneer-bounty",
+  "champagne fair":"champagne-fair",
+  "strongest governor":"strongest-governor",
+  "golden glaives":"golden-glaives",
+  "windward voyage":"windward-voyage",
+  "voyage of light":"voyage-of-light",
+  "call of the sovereign":"call-of-the-sovereign",
+  "beast whisperer":"beast-whisperer",
+  "defeat nearby beasts":"defeat-nearby-beasts",
+  "champion s way":"champions-way",
+  "grow your heroes":"grow-your-heroes",
+  "hero roulette":"hero-roulette",
+  "officer project":"officer-project",
+  "football fiesta":"football-fiesta",
+  "armament competition":"armament-competition",
+  "hall of heroes":"hall-of-heroes",
+  "stand of arms":"stand-of-arms",
+  "steel edge":"steel-edge"
+};
+
+function extractKingshotProEventCatalog(html,source){
+ const out=[],seen=new Set(),headingRe=/<h([2-4])\b[^>]*>([\s\S]*?)<[/]h\1>/gi,headings=[];
+ let match;
+ while((match=headingRe.exec(String(html||"")))!==null){
+  headings.push({title:htmlToText(match[2]).replace(/^[^\p{L}\p{N}]+/u,"").trim(),end:headingRe.lastIndex});
+ }
+ for(let i=0;i<headings.length;i++){
+  const heading=headings[i],name=heading.title;
+  const key=normalizeTextForComparison(name).replace(/[^a-z0-9]+/g," ").trim();
+  const slug=KINGSHOTPRO_EVENT_SLUGS[key];
+  if(!slug)continue;
+  const nextIndex=i+1<headings.length?headings[i+1].end:0;
+  const nextStart=i+1<headings.length?String(html||"").lastIndexOf("<h",nextIndex):String(html||"").length;
+  const section=String(html||"").slice(heading.end,nextStart>heading.end?nextStart:String(html||"").length);
+  const linkRe=/<a\b([^>]*)>/gi;let link,guideUrl="";
+  while((link=linkRe.exec(section))!==null){
+   const href=(link[1]||"").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+   if(!href)continue;
+   try{
+    const u=new URL(href[1]||href[2]||href[3],source);
+    if(u.hostname!=="kingshotpro.com"||u.pathname==="/events-guide.html")continue;
+    if(!/guide|\/guides\//i.test(u.pathname))continue;
+    u.hash="";u.search="";guideUrl=u.href;break;
+   }catch{}
+  }
+  if(!guideUrl||seen.has(slug+"|"+guideUrl))continue;
+  seen.add(slug+"|"+guideUrl);
+  out.push({name:nameFromSlug(slug),slug,url:guideUrl,source,sourcePages:[{sourceName:"KingshotPro",sourceUrl:guideUrl}]});
+ }
+ return out;
+}
 function extractHelpCenterFaqLinks(html,sectionUrl){
  const out=[],seen=new Set(),re=/<a\b([^>]*)>([\s\S]*?)<\/a>/gi;let m;
  while((m=re.exec(String(html||"")))!==null){const a=(m[1]||"").match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);if(!a)continue;
@@ -338,7 +418,8 @@ async function fetchEventCatalog() {
     (async()=>{const source="https://centurygames.helpshift.com/hc/en/140-kingshot/?l=en";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractHelpCenterEventSections(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
     (async()=>{const source="https://mobalyst.com/kingshot/guides";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractMobalystEventCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
     (async()=>{const source="https://www.kingshotguide.org/guide";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractKingshotGuideCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
-    (async()=>{const source="https://kingshotalmanach.com/";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractAlmanachEventCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})()
+    (async()=>{const source="https://kingshotalmanach.com/";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractAlmanachEventCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})(),
+    (async()=>{const source="https://kingshotpro.com/events-guide.html";try{const r=await fetchWithTimeout(source);if(!r.ok)return{source,success:false,status:r.status,events:[]};const html=await r.text();return{source,success:true,status:r.status,events:extractKingshotProEventCatalog(html,r.url||source)};}catch(error){return{source,success:false,status:0,events:[],error:String(error)};}})()
   ]);
   sourceResults.push(...supplemental);
   const bySlug = new Map();
