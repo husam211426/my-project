@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v13-subrequest-budget";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v14-evidence-and-reward-parsing";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1335,6 +1335,15 @@ function translateKnownTerms(value) {
   let result = String(value || "");
 
   const replacements = [
+    [/\bset\s+amount\b/gi, "كمية محددة"],
+    [/\bspeedup\s+items?\b/gi, "عناصر التسريع"],
+    [/\bescort(?:ing)?\s+(?:the\s+)?caravans?\b/gi, "مرافقة القوافل"],
+    [/\braid(?:ing)?\s+(?:the\s+)?caravans?\b/gi, "الإغارة على القوافل"],
+    [/\btroop\s+training\b/gi, "تدريب القوات"],
+    [/\bbuilding\s+upgrades?\b/gi, "ترقية المباني"],
+    [/\bhero\s*\/\s*gear\s+improvements?\b/gi, "تحسين الأبطال والمعدات"],
+    [/\bspending\s+gems\b/gi, "إنفاق الجواهر"],
+    [/\bgathering\s+(?:resources|intels?)\b/gi, "جمع الموارد والمعلومات"],
     [/Mythic Conquest Skill Book/gi, "كتاب مهارة الفتح الأسطوري"],
     [/Mythic Expedition Skill Manual/gi, "دليل مهارة الاستكشاف الأسطوري"],
     [/Epic Recruitment Key(?:\(s\)|s)?/gi, "مفتاح التجنيد الملحمي"],
@@ -1604,17 +1613,35 @@ function extractRewardsFromMilestoneEvidence(evidence) {
 
     if (!Number.isFinite(count) || !rawItem) continue;
 
-    const amountMatch = rawItem.match(
+    const leadingAmountMatch = rawItem.match(
       /^([\d,.]+\s*[kKmM])\s+(.+)$/i
+    );
+    const trailingAmountMatch = rawItem.match(
+      /^(.+?)\s+([\d,.]+\s*[kKmM])$/i
+    );
+    const trailingResourceAmountMatch = rawItem.match(
+      /^(Bread|Wood|Stone|Iron|خبز|الخبز|خشب|الخشب|حجر|الحجر|حديد|الحديد)\s+([\d,]+)$/i
     );
 
     let amount = "";
     let rawName = rawItem;
 
-    if (amountMatch) {
-      amount = normalizeRewardAmount(amountMatch[1]);
-      rawName = amountMatch[2].trim();
+    if (leadingAmountMatch) {
+      amount = normalizeRewardAmount(leadingAmountMatch[1]);
+      rawName = leadingAmountMatch[2].trim();
+    } else if (trailingAmountMatch) {
+      amount = normalizeRewardAmount(trailingAmountMatch[2]);
+      rawName = trailingAmountMatch[1].trim();
+    } else if (trailingResourceAmountMatch) {
+      amount = normalizeRewardAmount(trailingResourceAmountMatch[2]);
+      rawName = trailingResourceAmountMatch[1].trim();
     }
+
+    rawName = rawName
+      .replace(/^الخبز$/i, "Bread")
+      .replace(/^الخشب$/i, "Wood")
+      .replace(/^الحجر$/i, "Stone")
+      .replace(/^الحديد$/i, "Iron");
 
     rawName = rawName
       .replace(/\s+(?:Ranking|Leaderboard)\s*$/i, "")
@@ -3010,8 +3037,11 @@ function buildEventPrompts(slug, sourceParts) {
   const system = `استخرج معلومات فعالية Kingshot من المصادر المرفقة فقط. أعد كائن JSON صحيحاً فقط، بلا Markdown أو نص خارجه.
 في eventName استخدم الاسم العربي الوارد في سطر Arabic event name كما هو، ولا تكتب الاسم الإنجليزي. يجب أن يكون الوصف وكل detail باللغة العربية، مع إبقاء الأرقام والمصطلحات والأسماء الرسمية دقيقة.
 كل عنصر معلومة يجب أن يكون {"detail":"...","evidence":"...","source":"..."}.
-- detail: عربي واضح ومختصر، بحد أقصى 110 أحرف.
-- evidence: اقتباس حرفي متصل من المصدر نفسه، بحد أقصى 110 أحرف، دون حذف داخلي أو (...).
+- detail: عربي واضح ومحدد، بحد أقصى 180 حرفاً. تجنب العناوين العامة مثل "النقاط" و"المكافآت" و"النصائح" و"العب اللعبة".
+- evidence: اقتباس حرفي متصل من المصدر نفسه، بحد أقصى 260 حرفاً، دون حذف داخلي أو (...). لا تختصر صفوف المكافآت أو جداول النقاط إذا كان الاختصار سيحذف كمية أو وحدة أو قيمة.
+- في tasks استخرج كل فعل أو مهمة صريحة يستطيع اللاعب تنفيذها، ولا تخلط بينها وبين وصف نظام الفعالية.
+- في pointRules احتفظ بكل قيمة رقمية مستقلة، وإذا كان المصدر يذكر أنشطة متعددة تمنح نقاطاً دون تحديد قيمة لكل نشاط، اذكرها كقاعدة عامة مع توضيح أن القيمة التفصيلية غير مذكورة في ذلك الاقتباس.
+- في milestoneRewards لا تكتب مكافأة عامة أو عنواناً فقط؛ اذكر الكميات والأسماء والوحدات التي تظهر بوضوح في المصدر، واترك المكافأة فارغة عند تعذر قراءتها.
 - source: رابط المصدر الذي يحتوي الاقتباس حرفياً.
 لا تنشئ أي معلومة بلا اقتباس حرفي. لا تخترع أرقاماً أو مددًا أو مكافآت.
 التصنيف: tasks أفعال اللاعب فقط؛ pointRules قواعد النقاط؛ milestones عتبات التقدم؛ milestoneRewards مكافآت المراحل؛ rankingRewards مكافآت الترتيب؛ staminaInformation الطاقة؛ tips نصائح صريحة؛ strategies استراتيجيات صريحة؛ rewards مكافآت عامة؛ generalNotes التسجيل والمدة والقواعد والجدول وآليات اللعب التي ليست مهاماً؛ conflicts تعارضات مثبتة بين المصدرين.
