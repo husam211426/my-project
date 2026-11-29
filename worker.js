@@ -3812,11 +3812,17 @@ export default {
 
         const data = parseAIJson(aiContent);
 
-        const verifiedEvent = catalog.events.find(
+        const liveVerifiedEvent = catalog.events.find(
           item =>
             item.slug === String(data.slug || "") &&
             item.name === String(data.englishName || "")
         );
+        const databaseVerifiedEvent = databaseCandidates.find(
+          item =>
+            item.slug === String(data.slug || "") &&
+            item.name === String(data.englishName || "")
+        );
+        const verifiedEvent = liveVerifiedEvent || databaseVerifiedEvent;
 
         const confidenceOk =
           data.matchStatus === "possible_match" &&
@@ -3837,7 +3843,7 @@ export default {
           matchStatus: confidenceOk ? "possible_match" : "unknown",
           confidence: confidenceOk ? "medium" : "low",
           reason: String(data.reason || ""),
-          eventUrl: confidenceOk ? verifiedEvent.url : null,
+          eventUrl: confidenceOk ? (verifiedEvent.url || null) : null,
           sources: catalog.sourceResults
             .filter(item => item.success)
             .map(item => item.source),
