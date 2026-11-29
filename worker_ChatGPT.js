@@ -1917,6 +1917,8 @@ function extractPointRulesFromSourceText(sourceParts) {
       const points = Number(String(match[1]).replace(/,/g, ""));
       const subject = String(match[2] || "").replace(/\s+/g, " ").trim().replace(/[.]+$/, "");
       if (!Number.isFinite(points) || !subject || subject.length > 220) continue;
+      // "set amount" is incomplete and cannot be displayed as a scoring rule.
+      if (/^(?:a\s+)?set\s+amount$/i.test(subject)) continue;
       const raw = match[0].trim().replace(/^[-–—]\s*/, "");
       const isOneMinuteSpeedup = /^1m\s+of\s+Research\s*\/\s*Construction\s*\/\s*Training\s+speedup$/i.test(subject);
       const translatedSubject = isOneMinuteSpeedup
@@ -2142,8 +2144,8 @@ function extractDurationFromSources(sourceParts) {
   }
 
   const durationPatterns = [
-    /(?:event\s+)?duration\s*[:：-]?\s*(\d+\s*(?:days?|hours?|weeks?|أيام|ايام|يوم|ساعات|ساعة|أسبوع|أسابيع))/i,
-    /(?:lasts?|runs?\s+for)\s+(\d+\s*(?:days?|hours?|weeks?|أيام|ايام|يوم|ساعات|ساعة|أسبوع|أسابيع))/i,
+    /(?:event\s+)?duration\s*[:：-]?\s*(\d+(?:\.\d+)?\s*(?:days?|hours?|weeks?|أيام|ايام|يوم|ساعات|ساعة|أسبوع|أسابيع))/i,
+    /(?:lasts?|runs?\s+for)\s+(\d+(?:\.\d+)?\s*(?:days?|hours?|weeks?|أيام|ايام|يوم|ساعات|ساعة|أسبوع|أسابيع))/i,
   ];
 
   for (const part of sourceParts || []) {
@@ -2207,10 +2209,6 @@ function buildGroundedEventDescription(data, slug, sourceParts) {
     ) && String(item.detail || "").trim();
   });
 
-  if (generalNotes.length > 0) {
-    return `${eventLabel}: ${generalNotes[0].detail.trim()}`;
-  }
-
   const pointRules = deduplicateInfoItems(
     Array.isArray(data.pointRules) ? data.pointRules : []
   )
@@ -2223,8 +2221,16 @@ function buildGroundedEventDescription(data, slug, sourceParts) {
     .map(item => String(item.detail || "").trim())
     .filter(Boolean);
 
+  // Prefer an overview grounded in scoring mechanics over a scheduling note.
   if (pointRules.length > 0) {
-    return `${eventLabel} تعتمد على احتساب النقاط وفق القواعد التالية: ${pointRules.slice(0, 3).join("؛ ")}.`;
+    return `${eventLabel} تعتمد على كسب النقاط من أنشطة متعددة، منها: ${pointRules.slice(0, 3).join("؛ ")}.`;
+  }
+
+  if (generalNotes.length > 0) {
+    const informativeNote = generalNotes.find(item =>
+      !/(?:يبدأ|تبدأ|بعد انتهاء|في الساعة|يوم الأحد|موعد|توقيت)/.test(String(item.detail || ""))
+    );
+    if (informativeNote) return `${eventLabel}: ${informativeNote.detail.trim()}`;
   }
 
   return null;
@@ -2449,25 +2455,50 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     modelTasks.length - acceptedModelTasks.length
   );
 
-  data.rankingRewards = data.rankingRewards.map(item => ({
-    ...item,
-    detail: translateKnownTerms(item.detail),
-  }));
+  data.rankingRewards = data.rankingRewards
+    .filter(item => !/All members will receive this reward/i.test(String(item.evidence || "")))
+    .map(item => ({
+      ...item,
+      detail: /Performance rewards based on alliance ranking and Star Rating/i.test(String(item.evidence || ""))
+        ? "تُحدد مكافآت الأداء وفق ترتيب التحالف وتقييم النجوم، ويؤثر الفوز في مستوى المكافآت النهائية."
+        : translateKnownTerms(item.detail),
+    }));
 
   data.staminaInformation = data.staminaInformation.map(item => ({
     ...item,
     detail: translateKnownTerms(item.detail),
   }));
 
-  data.tips = data.tips.map(item => ({
-    ...item,
-    detail: translateKnownTerms(item.detail),
-  }));
+  data.tips = data.tips
+    .filter(item => !/^(?:Play the Game|Our Socials|Visit (?:the )?(?:game|website|page)|قم بزيارة صفحة (?:التحالف|اللعبة))$/i.test(
+      String(item.evidence || "").trim()
+    ))
+    .map(item => ({
+      ...item,
+      detail: translateKnownTerms(item.detail),
+    }));
 
   data.generalNotes = data.generalNotes.map(item => ({
     ...item,
     detail: translateKnownTerms(item.detail),
   }));
+  const notesByDetail = new Map();
+  for (const item of data.generalNotes) {
+    const key = normalizeTextForComparison(item.detail);
+    if (!key) continue;
+    if (!notesByDetail.has(key)) {
+      notesByDetail.set(key, item);
+    } else {
+      const current = notesByDetail.get(key);
+      current.supportingSources = [...new Set([
+        current.source,
+        ...(current.supportingSources || []),
+        item.source,
+        ...(item.supportingSources || []),
+      ].filter(Boolean))];
+    }
+  }
+  data.generalNotes = [...notesByDetail.values()];
 
   data.eventGeneral.rewards = data.eventGeneral.rewards.map(item => ({
     ...item,
@@ -2580,13 +2611,10 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
 
   const originalDuration = data.duration;
   const sourceDuration = extractDurationFromSources(sourceParts);
-  // Governor Duel has a verified signup + battle duration. Prefer the
-  // source-derived Arabic duration over model-generated historical dates.
+  // Only publish a duration when it is explicitly recovered from source text.
   const governorDuelDurationOverride =
     slug === "governor-duel" && Boolean(sourceDuration);
-  const selectedDuration = governorDuelDurationOverride
-    ? sourceDuration
-    : (originalDuration || sourceDuration);
+  const selectedDuration = sourceDuration || null;
   data.duration = normalizeArabicDuration(selectedDuration);
 
   data.designMode = "single";
@@ -2607,7 +2635,8 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     durationNormalized: originalDuration !== data.duration,
     durationRecoveredFromSources: Boolean(sourceDuration) &&
       (governorDuelDurationOverride || !originalDuration),
-    durationSourceOverride: governorDuelDurationOverride,
+    durationSourceOverride: Boolean(sourceDuration) && Boolean(originalDuration) &&
+      normalizeTextForComparison(originalDuration) !== normalizeTextForComparison(sourceDuration),
     unsupportedItemsRemoved: unsupportedItemsRemoved.length,
     unsupportedItemPaths: unsupportedItemsRemoved,
     genericPlaceholdersRemoved: genericPlaceholdersRemoved.length,
