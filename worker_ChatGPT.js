@@ -3532,7 +3532,9 @@ async function fetchKingshotCommandEventSource(eventName, eventSlug = "") {
           ? Object.keys(searchData).slice(0, 20)
           : [],
       });
-      if (exactByKey.size > 1) break;
+      // One exact canonical match is sufficient; avoid extra MCP requests for aliases.
+      // Only continue to another alias when the current query found no exact match.
+      if (exactByKey.size === 1 || exactByKey.size > 1) break;
     }
     const selected = exactByKey.size === 1 ? [...exactByKey.values()][0] : null;
     if (!selected) {
@@ -4845,9 +4847,16 @@ async function handleWorkerFetch(request, env) {
                       title: item.title || null,
                       textLength: Number(item.textLength || 0),
                       error: item.error || null,
+                      searchDiagnostics: Array.isArray(item.searchDiagnostics) ? item.searchDiagnostics : undefined,
                     }))
                   : [],
-                analysisStage: detailResult?.stage || null,
+                analysisStage: detailResult?.stage || detailResult?.analysisStage || null,
+                analysisDiagnostics: detailResult?.analysisDiagnostics || null,
+                primaryModelError: detailResult?.primaryModelError || detailResult?.analysisDiagnostics?.primaryModelError || null,
+                fallbackModelError: detailResult?.fallbackModelError || detailResult?.analysisDiagnostics?.fallbackModelError || null,
+                chunkDiagnostics: detailResult?.chunkDiagnostics || detailResult?.analysisDiagnostics?.chunkDiagnostics || [],
+                modelAttempts: detailResult?.modelAttempts || detailResult?.analysisDiagnostics?.modelAttempts || [],
+                imageVisionDiagnostics: detailResult?.imageVisionDiagnostics || detailResult?.analysisDiagnostics?.imageVisionDiagnostics || null,
               });
             }
           } catch (error) {
