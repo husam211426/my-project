@@ -2633,8 +2633,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
       typeof originalDescription === "string" && originalDescription.trim()
     ) && Boolean(data.description),
     durationNormalized: originalDuration !== data.duration,
-    durationRecoveredFromSources: Boolean(sourceDuration) &&
-      (governorDuelDurationOverride || !originalDuration),
+    durationRecoveredFromSources: Boolean(sourceDuration),
     durationSourceOverride: Boolean(sourceDuration) && Boolean(originalDuration) &&
       normalizeTextForComparison(originalDuration) !== normalizeTextForComparison(sourceDuration),
     unsupportedItemsRemoved: unsupportedItemsRemoved.length,
