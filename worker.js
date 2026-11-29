@@ -4111,6 +4111,10 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/test-ai") {
+      const suppliedSecret = request.headers.get("Authorization") || "";
+      if (!env.SYNC_SECRET || suppliedSecret !== `Bearer ${env.SYNC_SECRET}`) {
+        return jsonResponse({ success: false, error: "Unauthorized" }, 401);
+      }
       const startedAt = Date.now();
 
       try {
@@ -4148,6 +4152,10 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/test-llama") {
+      const suppliedSecret = request.headers.get("Authorization") || "";
+      if (!env.SYNC_SECRET || suppliedSecret !== `Bearer ${env.SYNC_SECRET}`) {
+        return jsonResponse({ success: false, error: "Unauthorized" }, 401);
+      }
       const startedAt = Date.now();
 
       try {
@@ -4813,7 +4821,15 @@ export default {
           }, 400);
         }
 
-        if (env.KSHOT_DB && url.searchParams.get("refresh") !== "true") {
+        const forceRefresh = url.searchParams.get("refresh") === "true";
+        if (forceRefresh) {
+          const suppliedSecret = request.headers.get("Authorization") || "";
+          if (!env.SYNC_SECRET || suppliedSecret !== `Bearer ${env.SYNC_SECRET}`) {
+            return jsonResponse({ success: false, error: "Unauthorized" }, 401);
+          }
+        }
+
+        if (env.KSHOT_DB && !forceRefresh) {
           const stored = await env.KSHOT_DB.prepare(
             `SELECT d.analysis_json, d.validation_json, d.content_hash, d.ai_model,
                     d.analyzed_at, e.english_name, e.arabic_name, e.verified, e.status
