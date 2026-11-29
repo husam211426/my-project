@@ -32,7 +32,7 @@ const EVENT_NAME_ALIASES = {
 
 const SOURCE_TIMEOUT_MS = 12000;
 const AI_TIMEOUT_MS = 30000;
-const MAX_SOURCE_TEXT = 16000;
+const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
 const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v8-vision";
@@ -488,6 +488,7 @@ async function fetchEventPage(source, slug) {
     const extractedText = htmlToText(html);
     const contentHash = await hashTextSha256(extractedText);
     const structuredContent = extractStructuredContent(html, response.url || pageUrl);
+    const fullStructuredText = formatStructuredContent(structuredContent, extractedText);
 
     return {
       source: response.url || pageUrl,
@@ -496,9 +497,13 @@ async function fetchEventPage(source, slug) {
       status: response.status,
       title: extractPageTitle(html),
       textLength: extractedText.length,
+      structuredTextLength: fullStructuredText.length,
+      sourceTextTruncated:
+        extractedText.length > MAX_SOURCE_TEXT ||
+        fullStructuredText.length > MAX_SOURCE_TEXT,
       extractedText: extractedText.substring(0, MAX_SOURCE_TEXT),
       structuredContent,
-      structuredText: formatStructuredContent(structuredContent, extractedText).substring(0, MAX_SOURCE_TEXT),
+      structuredText: fullStructuredText.substring(0, MAX_SOURCE_TEXT),
       elapsedMs: Date.now() - startedAt,
     };
   } catch (error) {
@@ -3125,6 +3130,8 @@ async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisMo
     ).bind(slug, sourceName, sourceUrl, Number(source.status) || null, JSON.stringify({
       title: source.title || "",
       textLength: source.textLength || String(source.extractedText || "").length,
+      structuredTextLength: source.structuredTextLength || String(source.structuredText || "").length,
+      sourceTextTruncated: Boolean(source.sourceTextTruncated),
       contentHash: source.contentHash || null,
       headings: source.structuredContent?.headings?.length || 0,
       tables: source.structuredContent?.tables?.length || 0,
@@ -3177,6 +3184,8 @@ async function checkEventSourceChanges(env, slug) {
       ...evidence,
       title: source.title || evidence.title || "",
       textLength: source.textLength || String(source.extractedText || "").length,
+      structuredTextLength: source.structuredTextLength || String(source.structuredText || "").length,
+      sourceTextTruncated: Boolean(source.sourceTextTruncated),
       contentHash: newHash,
       headings: source.structuredContent?.headings?.length || 0,
       tables: source.structuredContent?.tables?.length || 0,
