@@ -13,7 +13,6 @@ const EVENT_SOURCES = [
   "https://kingshot.wiki/events/",
   "https://kingshotwiki.com/events/",
   "https://ks-toolkit.com/data/events/",
-  "https://www.kingshotcommand.com/events",
   "https://kingshotmastery.com/events",
   "https://kingshot.net/events",
 ];
@@ -2968,6 +2967,78 @@ function validateSlug(slug) {
   return /^[a-z0-9_-]{2,100}$/.test(slug);
 }
 
+const KINGSHOTPRO_KVK_DATA_URL = "https://kingshotpro.com/data/kvk.json";
+
+async function fetchKingshotProKvKSource() {
+  const startedAt = Date.now();
+
+  try {
+    const response = await fetchWithTimeout(KINGSHOTPRO_KVK_DATA_URL);
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    if (
+      !data ||
+      !Array.isArray(data.days) ||
+      data.days.length !== 5 ||
+      !data.days.every(day => Array.isArray(day.actions) && day.actions.length > 0)
+    ) {
+      throw new Error("KingshotPro KvK dataset failed structural validation.");
+    }
+
+    const structuredText = [
+      "SOURCE: KingshotPro structured KvK scoring dataset",
+      "LICENSE: CC-BY-4.0; attribution to KingshotPro (kingshotpro.com) is required.",
+      "PROVENANCE:",
+      JSON.stringify(data._meta || {}, null, 2),
+      "FIVE PREPARATION DAYS AND POINT-SCORING ACTIONS:",
+      JSON.stringify(data.days, null, 2),
+    ].join("\n\n");
+
+    const contentHash = await hashTextSha256(structuredText);
+    const truncated = structuredText.length > MAX_SOURCE_TEXT;
+
+    return {
+      source: response.url || KINGSHOTPRO_KVK_DATA_URL,
+      success: true,
+      status: response.status,
+      title: "Kingdom of Power (KvK) — five-day verified scoring dataset",
+      textLength: structuredText.length,
+      structuredTextLength: structuredText.length,
+      sourceTextTruncated: truncated,
+      extractedText: structuredText.substring(0, MAX_SOURCE_TEXT),
+      structuredText: structuredText.substring(0, MAX_SOURCE_TEXT),
+      structuredContent: {
+        headings: [
+          { level: 1, title: "Kingdom of Power (KvK) scoring" },
+          ...data.days.map(day => ({
+            level: 2,
+            title: `Day ${day.day}: ${day.name}`,
+          })),
+        ],
+        tables: [],
+        images: [],
+        sections: [],
+      },
+      contentHash,
+      elapsedMs: Date.now() - startedAt,
+    };
+  } catch (error) {
+    return {
+      source: KINGSHOTPRO_KVK_DATA_URL,
+      success: false,
+      status: 0,
+      title: "KingshotPro KvK scoring dataset",
+      extractedText: "",
+      elapsedMs: Date.now() - startedAt,
+      error: String(error),
+    };
+  }
+}
+
 async function fetchEventSources(slug, env = null) {
   let storedUrls = [];
   if (env?.KSHOT_DB) {
@@ -2986,6 +3057,14 @@ async function fetchEventSources(slug, env = null) {
   const sourceResults = await Promise.all(
     pageUrls.map(pageUrl => fetchEventPage(pageUrl))
   );
+
+  const normalizedSlug = String(slug || "").toLowerCase();
+  if (
+    normalizedSlug === "kvk" ||
+    normalizedSlug.includes("kingdom-of-power")
+  ) {
+    sourceResults.push(await fetchKingshotProKvKSource());
+  }
 
   const successfulSources = sourceResults.filter(
     item => item.success && item.extractedText
