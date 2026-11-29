@@ -4708,8 +4708,8 @@ export default {
         runId = runInsert.meta?.last_row_id || null;
 
         const catalog = await fetchEventCatalog();
-        if (!catalog.successfulSources) {
-          throw new Error("No event catalog source succeeded.");
+        if (!catalog.successfulSources || !(catalog.events || []).length) {
+          throw new Error("No usable event catalog entries were extracted from the configured sources.");
         }
         const saveResult = await saveEventCatalogToD1(env, catalog.events || [], runId);
         await env.KSHOT_DB.prepare(
