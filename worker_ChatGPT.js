@@ -5292,8 +5292,10 @@ async function handleWorkerFetch(request, env) {
 export default {
   async scheduled(controller, env, ctx) {
     const DAILY_CRON = "0 0 * * *";
-    const DAILY_SOURCE_CHECK_LIMIT = 5;
-    const DAILY_ANALYSIS_LIMIT = 2;
+    // Keep the single daily Cron invocation safely below the Workers
+    // subrequest ceiling; the queue rotates through the catalog over time.
+    const DAILY_SOURCE_CHECK_LIMIT = 1;
+    const DAILY_ANALYSIS_LIMIT = 1;
 
     if (controller.cron !== DAILY_CRON) {
       console.log("Ignored unexpected cron expression:", controller.cron);
