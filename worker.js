@@ -19,6 +19,54 @@ const EVENT_SOURCES = [
   "https://www.kingshotcommand.com/events",
 ];
 
+const EVENT_ARABIC_NAMES = {
+  "blizzard-brawl":"معركة العاصفة الثلجية",
+  "kingdom-of-power-duel-of-the-elites":"مبارزة النخبة",
+  "governor-duel":"مبارزة الحكام",
+  "swordland-summit-league":"دوري قمة أرض السيوف",
+  "finders-fortune":"حظ الباحث",
+  "fantasy-theater":"مسرح الخيال",
+  "brew-workshop":"ورشة التخمير",
+  "kvk":"مملكة القوة",
+  "alliance-championship":"بطولة التحالف",
+  "swordland-showdown":"مواجهة أرض السيوف",
+  "viking-vengeance":"انتقام الفايكنج",
+  "tri-alliance-clash":"صدام التحالفات الثلاثة",
+  "alliance-brawl":"مواجهة التحالف",
+  "sanctuary-battle":"معركة الملاذ",
+  "flamedragon-tyrant":"طاغية التنين الناري",
+  "outpost-battle":"معركة المخفر",
+  "all-out":"حدث القتال الشامل",
+  "bear-hunt":"صيد الدب",
+  "eternitys-reach":"مدى الأبدية",
+  "mystic-trial":"الاختبار الغامض",
+  "mystic-divination":"العرافة الغامضة",
+  "kingdom-transfer":"انتقال المملكة",
+  "merchant-empire":"إمبراطورية التجار",
+  "cesares-fury":"غضب سيزار",
+  "forsaken-temple":"المعبد المهجور",
+  "fishing-tournament":"بطولة الصيد",
+  "treasure-raiders":"غزاة الكنوز",
+  "buccaneer-bounty":"مكافأة القراصنة",
+  "champagne-fair":"معرض الشمبانيا",
+  "strongest-governor":"أقوى حاكم",
+  "golden-glaives":"السيوف الذهبية",
+  "windward-voyage":"رحلة الرياح",
+  "voyage-of-light":"رحلة النور",
+  "call-of-the-sovereign":"نداء الحاكم",
+  "beast-whisperer":"مروّض الوحوش",
+  "defeat-nearby-beasts":"هزيمة الوحوش القريبة",
+  "champions-way":"طريق الأبطال",
+  "grow-your-heroes":"تطوير أبطالك",
+  "hero-roulette":"عجلة الأبطال",
+  "officer-project":"مشروع الضابط",
+  "football-fiesta":"مهرجان كرة القدم",
+  "armament-competition":"منافسة التسليح",
+  "hall-of-heroes":"قاعة الأبطال",
+  "stand-of-arms":"ميدان السلاح",
+  "steel-edge":"حد الفولاذ"
+};
+
 const EVENT_NAME_ALIASES = {
   "governor-duel": [
     "مبارزة الحاكم",
@@ -97,7 +145,14 @@ function normalizeEventName(value) {
 function findKnownArabicAlias(value) {
   const normalized = normalizeEventName(value);
 
-  for (const [slug, aliases] of Object.entries(EVENT_NAME_ALIASES)) {
+  for (const slug of new Set([
+    ...Object.keys(EVENT_ARABIC_NAMES),
+    ...Object.keys(EVENT_NAME_ALIASES),
+  ])) {
+    const aliases = [
+      EVENT_ARABIC_NAMES[slug] || "",
+      ...(EVENT_NAME_ALIASES[slug] || []),
+    ].filter(Boolean);
     for (const alias of aliases) {
       if (normalizeEventName(alias) === normalized) {
         return { slug, alias };
@@ -109,8 +164,9 @@ function findKnownArabicAlias(value) {
 }
 
 function getArabicEventName(slug) {
-  const aliases = EVENT_NAME_ALIASES[slug];
-  return aliases?.[0] || nameFromSlug(slug);
+  return EVENT_ARABIC_NAMES[slug] ||
+    EVENT_NAME_ALIASES[slug]?.[0] ||
+    nameFromSlug(slug);
 }
 
 function decodeHtmlEntities(value) {
@@ -3494,7 +3550,11 @@ const EVENT_ENGLISH_ALIASES = {
 };
 
 function getArabicAliasList(slug) {
-  const known = EVENT_NAME_ALIASES[String(slug || "").toLowerCase()] || [];
+  const key = String(slug || "").toLowerCase();
+  const known = [
+    EVENT_ARABIC_NAMES[key] || "",
+    ...(EVENT_NAME_ALIASES[key] || []),
+  ];
   return [...new Set(known.map(value => String(value || "").trim()).filter(Boolean))];
 }
 
