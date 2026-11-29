@@ -164,9 +164,10 @@ function findKnownArabicAlias(value) {
 }
 
 function getArabicEventName(slug) {
-  return EVENT_ARABIC_NAMES[slug] ||
-    EVENT_NAME_ALIASES[slug]?.[0] ||
-    nameFromSlug(slug);
+  const key = canonicalizeEventSlug(slug);
+  return EVENT_ARABIC_NAMES[key] ||
+    EVENT_NAME_ALIASES[key]?.[0] ||
+    nameFromSlug(key);
 }
 
 function decodeHtmlEntities(value) {
@@ -3519,6 +3520,7 @@ async function fetchKingshotCommandEventSource(eventName) {
 }
 
 async function fetchEventSources(slug, env = null) {
+  slug = canonicalizeEventSlug(slug);
   let storedUrls = [];
   if (env?.KSHOT_DB) {
     try {
@@ -3574,7 +3576,7 @@ const EVENT_ENGLISH_ALIASES = {
 };
 
 function getArabicAliasList(slug) {
-  const key = String(slug || "").toLowerCase();
+  const key = canonicalizeEventSlug(slug);
   const known = [
     EVENT_ARABIC_NAMES[key] || "",
     ...(EVENT_NAME_ALIASES[key] || []),
@@ -3583,7 +3585,7 @@ function getArabicAliasList(slug) {
 }
 
 function getEnglishAliasList(slug) {
-  const known = EVENT_ENGLISH_ALIASES[String(slug || "").toLowerCase()] || [];
+  const known = EVENT_ENGLISH_ALIASES[canonicalizeEventSlug(slug)] || [];
   return [...new Set(known.map(value => String(value || "").trim()).filter(Boolean))];
 }
 
@@ -3862,6 +3864,7 @@ async function saveEventAnalysisToD1(env, slug, analysis, validation, analysisMo
 }
 
 async function checkEventSourceChanges(env, slug) {
+  slug = canonicalizeEventSlug(slug);
   if (!env.KSHOT_DB) throw new Error("D1 binding KSHOT_DB is unavailable.");
   const fetched = await fetchEventSources(slug, env);
   if (!fetched.success) {
@@ -4653,7 +4656,7 @@ export default {
       }
       try {
         const body = await request.json();
-        const slug = String(body?.slug || "").trim().toLowerCase();
+        const slug = canonicalizeEventSlug(String(body?.slug || "").trim().toLowerCase());
         if (!validateSlug(slug)) {
           return jsonResponse({ success: false, error: "Invalid event slug." }, 400);
         }
@@ -4972,9 +4975,9 @@ export default {
       let currentStage = "VALIDATION";
 
       try {
-        const slug = String(
-          url.searchParams.get("slug") || ""
-        ).trim().toLowerCase();
+        const slug = canonicalizeEventSlug(
+          String(url.searchParams.get("slug") || "").trim().toLowerCase()
+        );
 
         if (!slug) {
           return jsonResponse({
