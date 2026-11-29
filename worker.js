@@ -3878,7 +3878,7 @@ export default {
 
       try {
         const detailResponse = await fetch(
-          `${workerBaseUrl}/extract-event-details?slug=${encodeURIComponent(slug)}`,
+          `${workerBaseUrl}/extract-event-details?slug=${encodeURIComponent(slug)}&refresh=true`,
           { headers: authHeaders }
         );
         const detailResult = await detailResponse.json();
@@ -4539,7 +4539,7 @@ export default {
           attempted++;
           try {
             const detailResponse = await fetch(
-              new URL(`/extract-event-details?slug=${encodeURIComponent(slug)}`, request.url),
+              new URL(`/extract-event-details?slug=${encodeURIComponent(slug)}&refresh=true`, request.url),
               { headers: { "Authorization": `Bearer ${env.SYNC_SECRET}` } }
             );
             const detailResult = await detailResponse.json().catch(() => null);
@@ -4736,6 +4736,54 @@ export default {
             success: false,
             error: "Invalid event slug",
           }, 400);
+        }
+
+        if (env.KSHOT_DB && url.searchParams.get("refresh") !== "true") {
+          const stored = await env.KSHOT_DB.prepare(
+            `SELECT d.analysis_json, d.validation_json, d.content_hash, d.ai_model,
+                    d.analyzed_at, e.english_name, e.arabic_name, e.verified, e.status
+             FROM event_details d
+             INNER JOIN events e ON e.slug = d.event_slug
+             WHERE d.event_slug = ?`
+          ).bind(slug).first();
+
+          if (stored?.analysis_json) {
+            try {
+              const storedAnalysis = JSON.parse(stored.analysis_json);
+              const storedValidation = JSON.parse(stored.validation_json || "{}");
+              const storedComplete = storedValidation.complete === true ||
+                (Number(stored.verified) === 1 && String(stored.status || "") === "verified");
+
+              return jsonResponse({
+                success: true,
+                test: "Kingshot event details extraction",
+                slug,
+                eventName: storedAnalysis.eventName || stored.arabic_name || stored.english_name,
+                cached: true,
+                aiAnalysis: true,
+                analysis: storedAnalysis,
+                databaseSave: {
+                  saved: true,
+                  slug,
+                  contentHash: stored.content_hash || null,
+                  sourceCount: null,
+                  preservedPreviousAnalysis: false,
+                  validationComplete: storedComplete,
+                  cached: true,
+                },
+                analysisModel: stored.ai_model || null,
+                validation: storedValidation,
+                needsReview: !storedComplete,
+                stage: "CACHED",
+                analyzedAt: stored.analyzed_at || null,
+                note: storedComplete
+                  ? "تم استرجاع التحليل المكتمل المحفوظ في قاعدة البيانات دون إعادة تشغيل الذكاء الاصطناعي."
+                  : "تم استرجاع التحليل المحفوظ كما هو؛ حالته تحتاج إلى مراجعة. استخدم refresh=true لطلب تحليل جديد.",
+              });
+            } catch (cacheError) {
+              console.log("Stored event analysis could not be parsed; falling back to fresh analysis:", slug, String(cacheError));
+            }
+          }
         }
 
         currentStage = "FETCH_SOURCES";
