@@ -2945,20 +2945,22 @@ function buildAnalysisChunks(sourceParts) {
       currentChars = 0;
     }
 
-    // Preserve the source URL and split only at line boundaries where possible.
-    const lines = text.split(/\n+/);
-    let piece = "";
+    // Preserve the source URL and enforce a hard per-chunk character limit.
     const pieces = [];
-    for (const line of lines) {
-      const next = piece ? `${piece}\n${line}` : line;
-      if (piece && next.length > MAX_ANALYSIS_CHUNK_CHARS) {
-        pieces.push(piece);
-        piece = line;
-      } else {
-        piece = next;
+    let remainingText = text;
+    while (remainingText.length > MAX_ANALYSIS_CHUNK_CHARS) {
+      let cutAt = remainingText.lastIndexOf("\n", MAX_ANALYSIS_CHUNK_CHARS);
+      if (cutAt < Math.floor(MAX_ANALYSIS_CHUNK_CHARS * 0.5)) {
+        cutAt = remainingText.lastIndexOf(" ", MAX_ANALYSIS_CHUNK_CHARS);
       }
+      if (cutAt < Math.floor(MAX_ANALYSIS_CHUNK_CHARS * 0.5)) {
+        cutAt = MAX_ANALYSIS_CHUNK_CHARS;
+      }
+      const pieceText = remainingText.slice(0, cutAt).trim();
+      if (pieceText) pieces.push(pieceText);
+      remainingText = remainingText.slice(cutAt).trim();
     }
-    if (piece) pieces.push(piece);
+    if (remainingText) pieces.push(remainingText);
 
     for (const pieceText of pieces) {
       const splitPart = { ...part, structuredText: pieceText, text: pieceText, structuredContent: null };
