@@ -3142,8 +3142,8 @@ function findKingshotCommandMatches(value, output = []) {
   }
   const key = value.key ?? value.event_key ?? value.slug ?? value.id;
   if (typeof key === "string" && key.trim()) output.push(value);
-  for (const [name, child] of Object.entries(value)) {
-    if (name !== "matches" && name !== "results" && child && typeof child === "object") {
+  for (const child of Object.values(value)) {
+    if (child && typeof child === "object") {
       findKingshotCommandMatches(child, output);
     }
   }
