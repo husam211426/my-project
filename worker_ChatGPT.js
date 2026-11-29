@@ -1607,7 +1607,9 @@ function cleanAllianceBrawlRankingRewards(data) {
       if (isEligibility) {
         detail = /leaderboard|ranked/i.test(evidence)
           ? "يقتصر الظهور في لوحة الترتيب على الحكام الموجودين في التحالف عند بدء مرحلة المطابقة."
-          : "تُحتسب نقاط الحكام الموجودين في التحالف عند بدء المطابقة، ولا تُحتسب نقاط المنضمين بعد بدايتها.";
+          : /participat|eligible/i.test(evidence)
+            ? "يشترط أن يكون الحاكم عضواً في التحالف قبل بدء المطابقة حتى يكون مؤهلاً للمشاركة."
+            : "تُحتسب نقاط الحكام الموجودين في التحالف عند بدء المطابقة، ولا تُحتسب نقاط المنضمين بعد بدايتها.";
       } else if (horns) {
         const required = horns[1] || horns[2];
         detail = horns[3]
