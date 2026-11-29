@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.2-compact-analysis-ranking-recovery";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.3-bounded-json-ranking-recovery";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1242,6 +1242,28 @@ const EVENT_ANALYSIS_JSON_SCHEMA = {
   ]
 }
 
+const ALLIANCE_BRAWL_COMPACT_JSON_SCHEMA = (() => {
+  const schema = JSON.parse(JSON.stringify(EVENT_ANALYSIS_JSON_SCHEMA));
+  const properties = schema.properties || {};
+  for (const key of ["tasks","pointRules","milestones","milestoneRewards","rewards"]) {
+    if (properties[key]) properties[key].maxItems = 0;
+  }
+  for (const key of ["tips","strategies","staminaInformation"]) {
+    if (properties[key]) properties[key].maxItems = 2;
+  }
+  if (properties.rankingRewards) properties.rankingRewards.maxItems = 2;
+  if (properties.conflicts) properties.conflicts.maxItems = 1;
+  if (properties.generalNotes) properties.generalNotes.maxItems = 5;
+  for (const key of ["tasks","pointRules","milestones","milestoneRewards","rankingRewards","staminaInformation","tips","strategies","rewards","conflicts","generalNotes"]) {
+    const item = properties[key]?.items;
+    if (item?.properties?.detail) item.properties.detail.maxLength = 180;
+    if (item?.properties?.evidence) item.properties.evidence.maxLength = 260;
+  }
+  if (properties.description) properties.description.maxLength = 220;
+  if (properties.duration) properties.duration.maxLength = 60;
+  return schema;
+})();
+
 async function runAIWithModel(
   env,
   model,
@@ -1547,26 +1569,61 @@ if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:S
 return [...found.values()].sort((a,b)=>Number(a.type)-Number(b.type)||a.number-b.number);
 }
 function extractAllianceBrawlRankingRewards(sourceParts){
-const out=[];
-const patterns=[
-  /(?:with|when|if)\s+at\s+least\s+300,000\s+personal\s+points[\s\S]{0,260}?20,000,000\s+alliance\s+points[\s\S]{0,220}?(?:top\s+50|50\s+top)[\s\S]{0,180}?ranking\s+rewards[\s\S]{0,220}?(?:winning\s+alliance|star\s+rating)[^.!?]{0,100}[.!?]?/i,
-  /(?:top\s+50|50\s+top)[^.!?]{0,180}?(?:ranking\s+rewards|rank\s+rewards)[^.!?]{0,180}?(?:winning\s+alliance|star\s+rating)[^.!?]{0,100}[.!?]?/i
-];
-for(const part of sourceParts||[]){
-  const raw=String(part.structuredText||part.text||"").replace(/\s+/g," ");
-  for(const pattern of patterns){
-    const match=raw.match(pattern);
-    if(!match)continue;
-    const evidence=match[0].trim().slice(0,500);
-    out.push({
-      detail:"تُمنح مكافآت الترتيب لأفضل 50 لاعباً وفق شروط النقاط الشخصية ونقاط التحالف، وتزداد المكافآت للتحالف الفائز ومع ارتفاع تقييم النجوم.",
-      evidence,
-      source:part.source
-    });
-    break;
+  const out=[];
+  const seen=new Set();
+  const addEvidence=(part,evidence,kind)=>{
+    const clean=String(evidence||"").replace(/\\s+/g," ").trim().slice(0,260);
+    if(!clean||clean.length<35)return;
+    const key=normalizeTextForComparison(clean);
+    if(seen.has(key))return;
+    seen.add(key);
+    let detail="مكافآت الترتيب مرتبطة بشروط النقاط الشخصية ونقاط التحالف وترتيب اللاعبين.";
+    if(/top\\s*50|أفضل\\s*50/i.test(clean))detail="تتعلق مكافآت الترتيب بأفضل 50 لاعباً وفق الشروط المذكورة في المصدر.";
+    else if(/winning alliance|star rating|التحالف الفائز|تقييم النجوم/i.test(clean))detail="يتأثر مستوى مكافآت الترتيب بفوز التحالف وتقييم النجوم.";
+    else if(/personal points|النقاط الشخصية/i.test(clean))detail="توجد شروط نقاط شخصية لاستحقاق مكافآت الترتيب.";
+    else if(/alliance points|نقاط التحالف/i.test(clean))detail="توجد عتبة لنقاط التحالف مرتبطة بمكافآت الترتيب.";
+    out.push({detail,evidence:clean,source:part.source});
+  };
+  const headingPattern=/(?:ranking\\s+rewards?|leaderboard\\s+rewards?|rank\\s+rewards?)/ig;
+  const conditionPattern=/(?:top\\s*50|50\\s*top|personal\\s+points?|alliance\\s+points?|winning\\s+alliance|star\\s+rating|أفضل\\s*50|النقاط الشخصية|نقاط التحالف|التحالف الفائز|تقييم النجوم)/ig;
+  for(const part of sourceParts||[]){
+    const raw=String(part.structuredText||part.text||"").replace(/\\r/g," ");
+    if(!raw)continue;
+    let match;
+    while((match=headingPattern.exec(raw))!==null){
+      const from=Math.max(0,match.index-420);
+      const to=Math.min(raw.length,match.index+1050);
+      const window=raw.slice(from,to);
+      const sentences=window.split(/(?<=[.!?])\\s+|\\n+/).map(x=>x.trim()).filter(Boolean);
+      for(const sentence of sentences){
+        if(conditionPattern.test(sentence)){
+          conditionPattern.lastIndex=0;
+          addEvidence(part,sentence,"heading");
+          if(out.length>=8)break;
+        } else conditionPattern.lastIndex=0;
+      }
+      if(out.length>=8)break;
+    }
+    if(out.length>=8)break;
+    // Fallback for pages where the heading and its explanatory text were separated.
+    const flat=raw.replace(/\\s+/g," ");
+    const candidates=[
+      /(?:with|when|if)\\s+at\\s+least\\s+[\\d,]+\\s+personal\\s+points?[^.!?]{0,320}/ig,
+      /(?:at least\\s+[\\d,]+\\s+)?[\\d,]+\\s+alliance\\s+points?[^.!?]{0,260}/ig,
+      /(?:top\\s*50|50\\s*top)[^.!?]{0,260}/ig,
+      /(?:winning\\s+alliance|star\\s+rating)[^.!?]{0,220}/ig
+    ];
+    for(const pattern of candidates){
+      let item;
+      while((item=pattern.exec(flat))!==null){
+        addEvidence(part,item[0],"condition");
+        if(out.length>=8)break;
+      }
+      if(out.length>=8)break;
+    }
+    if(out.length>=8)break;
   }
-}
-return deduplicateInfoItems(out);
+  return deduplicateInfoItems(out);
 }
 
 /* استخراج المراحل من نص المصدر */
@@ -3742,8 +3799,8 @@ async function analyzeEvent(env, slug, successfulSources) {
         env,
         AI_MODEL,
         messages,
-        MAX_EVENT_ANALYSIS_TOKENS,
-        { jsonSchema: EVENT_ANALYSIS_JSON_SCHEMA, temperature: 0.1 }
+        slug === "alliance-brawl" ? 2200 : MAX_EVENT_ANALYSIS_TOKENS,
+        { jsonSchema: slug === "alliance-brawl" ? ALLIANCE_BRAWL_COMPACT_JSON_SCHEMA : EVENT_ANALYSIS_JSON_SCHEMA, temperature: 0.1 }
       );
       const content = extractFinalContent(result);
       if (!content) throw new Error("Primary model returned empty final content");
