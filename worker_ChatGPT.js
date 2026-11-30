@@ -2549,6 +2549,27 @@ function translateAllianceBrawlGeneralNote(item) {
 
 function cleanAllianceBrawlSectionQuality(data) {
   const stats = { rankingRewardsRemoved: 0, generalNotesRemoved: 0, genericNotesRemoved: 0, genericStrategiesRemoved: 0, duplicateNotesRemoved: 0, inaccurateNotesCorrected: 0, tipsTranslated: 0, tipsRemoved: 0, staminaItemsRemoved: 0, englishItemsRemoved: 0 };
+  // شرط العضوية عند بدء المطابقة قاعدة أهلية، وليس تعارضاً بين المصادر.
+  const membershipConflictPattern = /Only governors? who remain in the alliance at the moment the matchmaking phase begins|Only Governors? in the alliance at the moment the matchmaking phase starts|Governors in the alliance at the start of the event matchmaking can earn points|Members that join afterwards will not be able to participate in the Alliance Brawl/i;
+  const conflictsBefore = Array.isArray(data.conflicts) ? data.conflicts : [];
+  const membershipRules = conflictsBefore.filter(item =>
+    membershipConflictPattern.test(String(item?.evidence || ""))
+  );
+  data.conflicts = conflictsBefore.filter(item =>
+    !membershipConflictPattern.test(String(item?.evidence || ""))
+  );
+  if (membershipRules.length) {
+    data.generalNotes = [
+      ...(Array.isArray(data.generalNotes) ? data.generalNotes : []),
+      ...membershipRules.map(item => ({
+        ...item,
+        detail: "يشترط للمشاركة في مواجهة التحالف أن يكون الحاكم عضواً في التحالف عند بدء مرحلة المطابقة."
+      }))
+    ];
+    stats.membershipRulesMovedFromConflicts = membershipRules.length;
+  } else {
+    stats.membershipRulesMovedFromConflicts = 0;
+  }
 
   const rewardEvidence = /\b(?:rewards?|receive|receives|received|bonus|prizes?|rewarded|gets? rewards?)\b/i;
   const promotionalEvidence = /Join thousands of players|comprehensive guide|complete day-by-day guide|mastered the Alliance Brawl/i;
@@ -3849,7 +3870,7 @@ function buildEventPrompts(slug, sourceParts) {
 - generalNotes: أهم 5 قواعد أو آليات لعب فقط، كل عنصر جملة واحدة قصيرة، مع اقتباس مباشر.
 - staminaInformation: لا تخرج إلا معلومات صريحة عن الطاقة، وبحد أقصى عنصرين.
 - tips وstrategies: لا تخرج إلا نصائح عملية صريحة من المصدر، وبحد أقصى عنصرين لكل قسم؛ وإلا اتركها فارغة.
-- conflicts: أخرج تعارضاً موثقاً فقط، وبحد أقصى عنصر واحد.
+- conflicts: أخرج تعارضاً حقيقياً فقط عندما يذكر مصدران معلومتين متناقضتين صراحةً عن المسألة نفسها؛ شروط الأهلية أو العضوية أو المشاركة الواردة في مصدر واحد ليست تعارضاً، وضعها في generalNotes. وبحد أقصى عنصر واحد.
 - اجعل description وduration بقيمة null؛ سيبني Worker الوصف ويستخرج المدة من المصدر آلياً.
 - لا تكرر أي معلومة بين الأقسام. يجب أن يكون JSON قصيراً ومغلقاً بالكامل مع جميع المفاتيح المطلوبة.
 `;
