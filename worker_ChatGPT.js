@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.13-alliance-brawl-evidence-cleanup";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.14-alliance-brawl-section-accuracy";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2475,10 +2475,23 @@ function cleanAllianceBrawlSectionQuality(data) {
   const rewardEvidence = /\b(?:rewards?|receive|receives|received|bonus|prizes?|rewarded|gets? rewards?)\b/i;
   const promotionalEvidence = /Join thousands of players|comprehensive guide|complete day-by-day guide|mastered the Alliance Brawl/i;
   const rankingBefore = Array.isArray(data.rankingRewards) ? data.rankingRewards : [];
+  const memberRewardEligibility = rankingBefore.filter(item =>
+    /Alliance Daily Rewards, Alliance Star Rewards, and Ranking Rewards are only distributed to current members of the alliance at the time of tally/i.test(String(item?.evidence || ""))
+  );
+  if (memberRewardEligibility.length) {
+    data.generalNotes = [
+      ...(Array.isArray(data.generalNotes) ? data.generalNotes : []),
+      ...memberRewardEligibility.map(item => ({
+        ...item,
+        detail: "تُصرف المكافآت اليومية ومكافآت نجوم التحالف ومكافآت الترتيب للأعضاء الموجودين في التحالف وقت احتساب النتائج فقط.",
+      })),
+    ];
+  }
   data.rankingRewards = rankingBefore.filter(item => {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     const detail = String(item?.detail || "");
-    const isRealRewardEvidence = rewardEvidence.test(evidence) && !promotionalEvidence.test(evidence);
+    const isMemberEligibility = /Alliance Daily Rewards, Alliance Star Rewards, and Ranking Rewards are only distributed to current members of the alliance at the time of tally/i.test(evidence);
+    const isRealRewardEvidence = rewardEvidence.test(evidence) && !promotionalEvidence.test(evidence) && !isMemberEligibility;
     const isDeterministicReward = /Top contributing players from both alliances receive bonus rewards|Additionally, all players will receive base rewards|Performance rewards based on alliance ranking and Star Rating|Alliance rewards based on daily performance/i.test(evidence);
     const keep = isRealRewardEvidence || isDeterministicReward;
     if (!keep) stats.rankingRewardsRemoved++;
@@ -2508,10 +2521,10 @@ function cleanAllianceBrawlSectionQuality(data) {
       detail = "يُمنح التحالف بوقاً عند الفوز بكل مواجهة يومية."; 
     } else if (/Each daily win awards horns, and the alliance with at least 7 of the 13 available horns wins the match/i.test(evidence)) {
       detail = "يُمنح التحالف أبواقاً عند الفوز بالمواجهات اليومية، ويفوز التحالف الذي يجمع 7 أبواق على الأقل من أصل 13.";
-    } else if (/Stage I: Rise of the City \\(1 Horn\\)/i.test(evidence)) {
-      detail = "مواجهة اليوم الأول (صعود المدينة): بوق واحد للتحالف الفائز.";
-    } else if (/Stage II: Hero Development \\(2 Horns\\)/i.test(evidence)) {
-      detail = "مواجهة اليوم الثاني (تطوير الأبطال): بوقان للتحالف الفائز.";
+    } else if (/Stage I: Rise of the City \(1 Horn\)/i.test(evidence)) {
+      detail = "اليوم الأول مخصص لصعود المدينة، ويُمنح التحالف الفائز فيه بوقاً واحداً.";
+    } else if (/Stage II: Hero Development \(2 Horns\)/i.test(evidence)) {
+      detail = "اليوم الثاني مخصص لتطوير الأبطال، ويُمنح التحالف الفائز فيه بوقين.";
     } else if (/It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
       detail = "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس.";
     } else if (/The goal is to outscore the opposing alliance across each day and overall/i.test(evidence)) {
@@ -2524,6 +2537,11 @@ function cleanAllianceBrawlSectionQuality(data) {
       detail = "يتأثر محتوى الفعالية بعمر المملكة.";
     } else if (/Promoting troops scores the difference between the training points of the two tiers/i.test(evidence)) {
       detail = "عند ترقية الجنود، تُحتسب نقاط الفرق بين نقاط تدريب مستوى الجندي الجديد والمستوى السابق.";
+    }
+    if (/Returning to the original alliance from the start of matchmaking allows you to continue earning points/i.test(evidence)) {
+      detail = "إذا عدت إلى تحالفك الأصلي الذي كنت فيه عند بدء المطابقة، يمكنك مواصلة كسب النقاط لصالحه.";
+    } else if (/points earned in other alliances during the event won't count towards your original alliance's points/i.test(evidence)) {
+      detail = "النقاط التي تكسبها أثناء وجودك في تحالفات أخرى لا تُضاف إلى رصيد تحالفك الأصلي ولا تدخل في ترتيبه، حتى بعد العودة إليه.";
     }
     if (detail !== String(item?.detail || "")) stats.tipsTranslated++;
     return { ...item, detail: translateKnownTerms(detail) };
@@ -2542,6 +2560,9 @@ function cleanAllianceBrawlSectionQuality(data) {
     let detail = String(item?.detail || "");
     if (/save all (?:of )?your Intel Missions for Tuesday and Thursday/i.test(evidence)) {
       detail = "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس.";
+      stats.tipsTranslated++;
+    } else if (/Speedup tasks count the speedup items you use\. Finishing instantly with Gems does not count/i.test(evidence)) {
+      detail = "تُحتسب نقاط التسريع عند استخدام عناصر التسريع نفسها؛ أما الإنهاء الفوري بالجواهر فلا يمنح نقاط هذه المهام.";
       stats.tipsTranslated++;
     }
     if (/[A-Za-z]{3,}/.test(detail) && !/\b(?:UTC|Truegold|Mithril|Widget)\b/.test(detail)) {
@@ -2568,7 +2589,22 @@ function cleanAllianceBrawlSectionQuality(data) {
     const relevant = /\b(?:stamina|energy|energy points)\b|\b(?:الطاقة|نقاط الطاقة)\b/i.test(evidence + " " + detail);
     if (!relevant) stats.staminaItemsRemoved++;
     return relevant;
-  }).map(item => ({ ...item, detail: translateKnownTerms(item.detail) }));
+  }).map(item => {
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
+    let detail = String(item?.detail || "");
+    if (/This day is a fantastic opportunity to use all the stamina you've been saving/i.test(evidence)) {
+      detail = "وفّر طاقتك مسبقاً، واستخدمها في هذا اليوم لإكمال الأنشطة التي تمنح نقاط الفعالية.";
+    }
+    return { ...item, detail: translateKnownTerms(detail) };
+  });
+
+  data.strategies = data.strategies.map(item => {
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
+    if (/Coordinate with your alliance to run terror rallies, use your remaining hero shards, enhance any gear you can, and burn through your last speedups/i.test(evidence)) {
+      return { ...item, detail: "نسّق مع تحالفك لتنظيم حشود صيد وحوش الرعب، واستخدم شظايا الأبطال المتبقية، وطوّر المعدات المتاحة، واستفد من عناصر التسريع قبل انتهاء الفعالية." };
+    }
+    return { ...item, detail: translateKnownTerms(item.detail) };
+  });
 
   data.rankingRewards = deduplicateInfoItems(data.rankingRewards);
   data.generalNotes = deduplicateInfoItems(data.generalNotes);
