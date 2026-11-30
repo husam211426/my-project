@@ -1969,6 +1969,7 @@ function cleanBeastHuntSections(data) {
   const stats = {
     misclassifiedRankingItemsMoved: 0,
     duplicateTipsRemoved: 0,
+    genericTipsRemoved: 0,
   };
   const rankingBefore = Array.isArray(data.rankingRewards) ? data.rankingRewards : [];
   const movedTips = [];
@@ -1997,7 +1998,13 @@ function cleanBeastHuntSections(data) {
       .map(item => normalizeTextForComparison(item?.evidence || ""))
       .filter(Boolean)
   );
-  const tipsBefore = Array.isArray(data.tips) ? data.tips : [];
+  const tipsBefore = (Array.isArray(data.tips) ? data.tips : []).filter(item => {
+    if (/^Tips from Saul$/i.test(String(item?.evidence || "").trim())) {
+      stats.genericTipsRemoved++;
+      return false;
+    }
+    return true;
+  });
   const uniqueTips = [];
   const seenTipEvidence = new Set();
   for (const item of [...tipsBefore, ...movedTips]) {
