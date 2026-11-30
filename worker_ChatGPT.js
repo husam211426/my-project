@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.25-alliance-brawl-fetch-cpu-fix";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.26-alliance-brawl-skip-image-context-cpu-fix";
 const MAX_VISION_IMAGES_PER_EVENT = 3;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -614,7 +614,7 @@ function htmlToText(html) {
 }
 
 
-function extractStructuredContent(html, pageUrl) {
+function extractStructuredContent(html, pageUrl, options = {}) {
   const clean = String(html || "")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
@@ -650,33 +650,35 @@ function extractStructuredContent(html, pageUrl) {
   }
 
   const images = [];
-  const imagePattern = /<img\b([^>]*)>/gi;
-  let im;
-  while ((im = imagePattern.exec(clean)) !== null) {
-    const attrs = im[1] || "";
-    const getAttr = name => {
-      const m = attrs.match(new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i"));
-      return m ? (m[1] || m[2] || m[3] || "") : "";
-    };
-    const rawSrc = getAttr("src") || getAttr("data-src") || getAttr("data-lazy-src");
-    if (!rawSrc) continue;
-    try {
-      const prefix = clean.slice(0, im.index);
-      const headingPatternBeforeImage = /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi;
-      let headingMatch;
-      let sectionHeading = "";
-      while ((headingMatch = headingPatternBeforeImage.exec(prefix)) !== null) {
-        sectionHeading = htmlToText(headingMatch[2]);
-      }
-      const nearbyContext = htmlToText(prefix.slice(-1800)).slice(-900);
-      images.push({
-        url: new URL(decodeHtmlEntities(rawSrc), pageUrl).href,
-        alt: decodeHtmlEntities(getAttr("alt")),
-        title: decodeHtmlEntities(getAttr("title")),
-        sectionHeading,
-        context: nearbyContext,
-      });
-    } catch {}
+  if (!options.skipImages) {
+    const imagePattern = /<img\b([^>]*)>/gi;
+    let im;
+    while ((im = imagePattern.exec(clean)) !== null) {
+      const attrs = im[1] || "";
+      const getAttr = name => {
+        const m = attrs.match(new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i"));
+        return m ? (m[1] || m[2] || m[3] || "") : "";
+      };
+      const rawSrc = getAttr("src") || getAttr("data-src") || getAttr("data-lazy-src");
+      if (!rawSrc) continue;
+      try {
+        const prefix = clean.slice(0, im.index);
+        const headingPatternBeforeImage = /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi;
+        let headingMatch;
+        let sectionHeading = "";
+        while ((headingMatch = headingPatternBeforeImage.exec(prefix)) !== null) {
+          sectionHeading = htmlToText(headingMatch[2]);
+        }
+        const nearbyContext = htmlToText(prefix.slice(-1800)).slice(-900);
+        images.push({
+          url: new URL(decodeHtmlEntities(rawSrc), pageUrl).href,
+          alt: decodeHtmlEntities(getAttr("alt")),
+          title: decodeHtmlEntities(getAttr("title")),
+          sectionHeading,
+          context: nearbyContext,
+        });
+      } catch {}
+    }
   }
 
   const blockPattern = /<(p|li|h[1-6]|blockquote)\b[^>]*>([\s\S]*?)<\/\1>/gi;
@@ -758,7 +760,7 @@ async function fetchEventPage(source, slug) {
     const html = await response.text();
     const extractedText = htmlToText(html);
     const contentHash = await hashTextSha256(extractedText);
-    const structuredContent = extractStructuredContent(html, response.url || pageUrl);
+    const structuredContent = extractStructuredContent(html, response.url || pageUrl, { skipImages: slug === "alliance-brawl" });
     const fullStructuredText = formatStructuredContent(structuredContent, extractedText);
     const finalUrl=response.url||pageUrl,parsedUrl=new URL(finalUrl);
     const relatedPages=/centurygames\.helpshift\.com$/i.test(parsedUrl.hostname)&&/\/section\//i.test(parsedUrl.pathname)?extractHelpCenterFaqLinks(html,finalUrl):[];
