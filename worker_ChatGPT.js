@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.30-alliance-brawl-fast-table-parser";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.31-alliance-brawl-cpu-stage-diagnostics";
 const MAX_VISION_IMAGES_PER_EVENT = 3;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -792,15 +792,19 @@ async function fetchEventPage(source, slug, eventSlug = slug) {
     const html = await response.text();
     const finalUrl = response.url || pageUrl;
     const isAllianceBrawl = eventSlug === "alliance-brawl";
+    if (isAllianceBrawl) console.log("[AB_CPU_DIAG] FETCH_HTML_DONE", JSON.stringify({ url: finalUrl, htmlChars: html.length, elapsedMs: Date.now() - startedAt }));
     const isAllianceBrawlToolkit = isAllianceBrawl && new URL(finalUrl).hostname.toLowerCase() === "ks-toolkit.com";
 
     // Alliance Brawl uses a minimal table-only parser to reduce CPU.
+    if (isAllianceBrawl) console.log("[AB_CPU_DIAG] PARSER_START", JSON.stringify({ toolkit: isAllianceBrawlToolkit, htmlChars: html.length }));
     const structuredContent = isAllianceBrawl
       ? (isAllianceBrawlToolkit
           ? extractAllianceBrawlTablesFast(html)
           : { headings: [], tables: [], images: [], sections: [] })
       : extractStructuredContent(html, finalUrl);
+    if (isAllianceBrawl) console.log("[AB_CPU_DIAG] PARSER_DONE", JSON.stringify({ tables: structuredContent.tables?.length || 0, rows: (structuredContent.tables || []).reduce((sum, table) => sum + table.length, 0), elapsedMs: Date.now() - startedAt }));
     const fullStructuredText = formatStructuredContent(structuredContent, "");
+    if (isAllianceBrawl) console.log("[AB_CPU_DIAG] FORMAT_DONE", JSON.stringify({ structuredTextChars: fullStructuredText.length, elapsedMs: Date.now() - startedAt }));
     const extractedText = isAllianceBrawl ? fullStructuredText : htmlToText(html);
     const contentHash = isAllianceBrawl ? "" : await hashTextSha256(extractedText);
     const parsedUrl = new URL(finalUrl);
@@ -4359,6 +4363,7 @@ async function analyzeEvent(env, slug, successfulSources) {
           source.includes("centurygames.helpshift.com/hc/en/140-kingshot/section/1500-alliance-brawl");
       }).slice(0, 4)
     : successfulSources;
+  if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] ANALYSIS_START", JSON.stringify({ successfulSourceCount: successfulSources.length, selectedSourceCount: analysisSources.length }));
   const sourceParts = analysisSources.map(item => ({
     source: item.source,
     title: item.title || "",
@@ -4379,7 +4384,9 @@ async function analyzeEvent(env, slug, successfulSources) {
     recoveredMilestones: 0,
     imageResults: [],
   };
+  if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] CHUNK_BUILD_START", JSON.stringify({ sourceCount: sourceParts.length, sourceChars: sourceParts.reduce((sum, part) => sum + String(part.structuredText || part.text || "").length, 0) }));
   const chunks = buildAnalysisChunks(sourceParts);
+  if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] CHUNK_BUILD_DONE", JSON.stringify({ chunkCount: chunks.length, inputChars: chunks.reduce((sum, chunk) => sum + chunk.inputChars, 0) }));
   const chunkDiagnostics = [];
   const modelAttempts = [];
   const chunkResults = [];
@@ -4390,6 +4397,7 @@ async function analyzeEvent(env, slug, successfulSources) {
   for (const chunk of chunks) {
     const chunkStartedAt = Date.now();
     const messages = buildEventPrompts(slug, chunk.sourceParts);
+    if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] AI_CALL_START", JSON.stringify({ chunk: chunk.index + 1, inputChars: chunk.inputChars }));
     let parsed = null;
     let chunkModel = null;
     let primaryModelError = null;
@@ -4405,6 +4413,7 @@ async function analyzeEvent(env, slug, successfulSources) {
         { jsonSchema: slug === "alliance-brawl" ? ALLIANCE_BRAWL_COMPACT_JSON_SCHEMA : EVENT_ANALYSIS_JSON_SCHEMA, temperature: 0.1 }
       );
       const content = extractFinalContent(result);
+      if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] AI_CALL_DONE", JSON.stringify({ chunk: chunk.index + 1, responseChars: content.length, elapsedMs: Date.now() - chunkStartedAt }));
       if (!content) throw new Error("Primary model returned empty final content");
       parsed = parseAIJson(content);
       chunkModel = AI_MODEL;
@@ -5009,6 +5018,7 @@ async function fetchEventSources(slug, env = null) {
     }
   };
   let pageUrls = [...new Set(storedUrls.map(canonicalSourceUrl).filter(Boolean))];
+  if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] DB_URLS_LOADED", JSON.stringify({ storedUrlCount: storedUrls.length, uniqueUrlCount: pageUrls.length }));
 
   // Alliance Brawl is a high-CPU page set: only fetch the four verified,
   // event-specific sources needed for its milestones and daily task tables.
@@ -5030,7 +5040,9 @@ async function fetchEventSources(slug, env = null) {
     });
   }
 
+  if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] SOURCE_FETCH_START", JSON.stringify({ pageUrlCount: pageUrls.length, urls: pageUrls }));
   const initialResults = await mapWithConcurrency(pageUrls, 3, pageUrl => fetchEventPage(pageUrl, null, slug));
+  if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] SOURCE_FETCH_DONE", JSON.stringify({ resultCount: initialResults.length, successfulCount: initialResults.filter(item => item.success).length }));
   const relatedUrls = slug === "alliance-brawl"
     ? []
     : [...new Set(initialResults.flatMap(x => Array.isArray(x.relatedPages) ? x.relatedPages : []).map(canonicalSourceUrl).filter(Boolean))]
@@ -6564,8 +6576,10 @@ async function handleWorkerFetch(request, env) {
         }
 
         currentStage = "FETCH_SOURCES";
+        if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] ROUTE_FETCH_START");
 
         const fetched = await fetchEventSources(slug, env);
+        if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] ROUTE_FETCH_DONE", JSON.stringify({ successfulSources: fetched.successfulSources.length, elapsedMs: Date.now() - startedAt }));
 
         if (!fetched.success) {
           return jsonResponse({
@@ -6579,6 +6593,7 @@ async function handleWorkerFetch(request, env) {
         }
 
         currentStage = "AI_ANALYSIS";
+        if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] ROUTE_ANALYSIS_START", JSON.stringify({ elapsedMs: Date.now() - startedAt }));
 
         const analysisResult = await analyzeEvent(
           env,
