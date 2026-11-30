@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.27-alliance-brawl-table-only-html-cpu-fix";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.28-alliance-brawl-eventslug-cpu-fix";
 const MAX_VISION_IMAGES_PER_EVENT = 3;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -739,7 +739,7 @@ function buildEventPageUrl(source, slug) {
   return new URL(`/events/${encodeURIComponent(slug)}/`, root.origin).href;
 }
 
-async function fetchEventPage(source, slug) {
+async function fetchEventPage(source, slug, eventSlug = slug) {
   const pageUrl = slug
     ? buildEventPageUrl(source, slug)
     : String(source || "");
@@ -765,7 +765,7 @@ async function fetchEventPage(source, slug) {
     const extractedText = htmlToText(html);
     const contentHash = await hashTextSha256(extractedText);
     const finalUrl = response.url || pageUrl;
-    const isAllianceBrawl = slug === "alliance-brawl";
+    const isAllianceBrawl = eventSlug === "alliance-brawl";
     const isAllianceBrawlToolkit = isAllianceBrawl && new URL(finalUrl).hostname.toLowerCase() === "ks-toolkit.com";
     // Alliance Brawl only needs the Toolkit task tables. Avoid duplicate
     // heading/paragraph/list scans across the other large HTML pages.
@@ -5001,12 +5001,12 @@ async function fetchEventSources(slug, env = null) {
     });
   }
 
-  const initialResults = await mapWithConcurrency(pageUrls, 3, pageUrl => fetchEventPage(pageUrl));
+  const initialResults = await mapWithConcurrency(pageUrls, 3, pageUrl => fetchEventPage(pageUrl, null, slug));
   const relatedUrls = slug === "alliance-brawl"
     ? []
     : [...new Set(initialResults.flatMap(x => Array.isArray(x.relatedPages) ? x.relatedPages : []).map(canonicalSourceUrl).filter(Boolean))]
         .filter(x => !pageUrls.includes(x));
-  const relatedResults = await mapWithConcurrency(relatedUrls, 3, pageUrl => fetchEventPage(pageUrl));
+  const relatedResults = await mapWithConcurrency(relatedUrls, 3, pageUrl => fetchEventPage(pageUrl, null, slug));
   const sourceResults = [...initialResults, ...relatedResults];
   const eventRow = env?.KSHOT_DB
     ? await env.KSHOT_DB.prepare("SELECT english_name FROM events WHERE slug = ?").bind(slug).first().catch(() => null)
