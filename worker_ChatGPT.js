@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.14-alliance-brawl-section-accuracy";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.15-alliance-brawl-guidance-recovery";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2457,7 +2457,8 @@ function translateAllianceBrawlGeneralNote(item) {
   if (/Participation: Alliances eligible.*compete by completing daily themed tasks/i.test(evidence)) return "تتنافس التحالفات المؤهلة عبر تنفيذ مهام يومية ذات موضوعات مختلفة، وتجمع النقاط لصالح تحالفها بهدف التفوق على التحالف المنافس.";
   if (/Rewards are given on both a daily basis and at the end of the event as a ranking reward/i.test(evidence)) return "تُمنح مكافآت صناديق المراحل عند تحقيق أهداف النقاط، كما تُوزع مكافآت التحالف يومياً، وتُمنح مكافآت الترتيب عند انتهاء الفعالية.";
   if (/Joining a new eligible alliance to continue earning personal points for the event/i.test(evidence)) return "يمكن للحاكم الانضمام إلى تحالف مؤهل لمواصلة كسب النقاط الشخصية، وفق شروط أهلية المشاركة واحتساب النقاط.";
-  if (/Your alliance wins if it has 7 or more horns/i.test(evidence)) return "يفوز التحالف إذا جمع 7 أبواق أو أكثر من إجمالي الأبواق المتاحة خلال الفعالية.";
+  if (/You earn horns by winning (?:the )?daily showdown|Earn horns by winning daily showdowns/i.test(evidence)) return "يحصل التحالف على بوق عند الفوز بالمواجهة اليومية.";
+  if (/Your alliance wins if it has 7 or more horns/i.test(evidence)) return "يفوز التحالف إذا جمع 7 أبواق أو أكثر من إجمالي الأبواق المتاحة خلال الفعالية."
   if (/Only bye rewards available for alliances? (?:that )?(?:triggered|receive|got) bye/i.test(evidence)) return "التحالفات التي تحصل على إعفاء من المواجهة (Bye) تتاح لها مكافآت الإعفاء فقط.";
   if (/event begins right after the Kingdom of Power event/i.test(evidence)) return "تبدأ الفعالية بعد فعالية مملكة القوة في الممالك المؤهلة، وقد تتزامن مع فعالية إمبراطورية التاجر ومشروعات التسليح والضباط.";
   if (/Each day focuses on specific gameplay activities that grant event points/i.test(evidence)) return "يركز كل يوم على أنشطة لعب محددة تمنح نقاط الفعالية، وقد تختلف طبيعة المهام بحسب عمر المملكة وتقدمها.";
@@ -2612,6 +2613,30 @@ function cleanAllianceBrawlSectionQuality(data) {
   data.strategies = deduplicateInfoItems(data.strategies);
   data.staminaInformation = deduplicateInfoItems(data.staminaInformation);
   return stats;
+}
+
+function recoverAllianceBrawlGuidance(data, sourceParts) {
+  const definitions = [
+    { target: "generalNotes", pattern: /You earn horns by winning (?:the )?daily showdown\.?/i, detail: "يحصل التحالف على بوق عند الفوز بالمواجهة اليومية." },
+    { target: "generalNotes", pattern: /The goal is to outscore the opposing alliance across each day and overall\.?/i, detail: "الهدف هو جمع نقاط أكثر من التحالف المنافس يومياً وفي إجمالي الفعالية." },
+    { target: "tips", pattern: /Speedup tasks count the speedup items you use\. Finishing instantly with Gems does not count\.?/i, detail: "تُحتسب نقاط التسريع عند استخدام عناصر التسريع نفسها؛ أما الإنهاء الفوري بالجواهر فلا يمنح نقاط هذه المهام." },
+    { target: "tips", pattern: /It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday\.?/i, detail: "احتفظ بمهام الاستخبارات لاستخدامها يومي الثلاثاء والخميس." },
+    { target: "staminaInformation", pattern: /This day is a fantastic opportunity to use all the stamina you've been saving\.?/i, detail: "وفّر طاقتك مسبقاً، واستخدمها في هذا اليوم لإكمال الأنشطة التي تمنح نقاط الفعالية." },
+    { target: "strategies", pattern: /This is the day to use any and all resources you have left\.?/i, detail: "استفد من اليوم السادس لاستخدام ما تبقى لديك من الموارد في أنشطة الفعالية قبل انتهائها." },
+    { target: "strategies", pattern: /Coordinate with your alliance to run terror rallies, use your remaining hero shards, enhance any gear you can, and burn through your last speedups\.?/i, detail: "نسّق مع تحالفك لتنظيم حشود صيد وحوش الرعب، واستخدم شظايا الأبطال المتبقية، وطوّر المعدات المتاحة، واستفد من عناصر التسريع قبل انتهاء الفعالية." },
+  ];
+  const recovered = [];
+  for (const definition of definitions) {
+    const found = findExactSourceEvidence(sourceParts, definition.pattern);
+    if (!found) continue;
+    const current = Array.isArray(data[definition.target]) ? data[definition.target] : [];
+    const evidenceKey = normalizeTextForComparison(found.evidence);
+    if (current.some(item => normalizeTextForComparison(item?.evidence || "") === evidenceKey)) continue;
+    current.push({ detail: definition.detail, evidence: found.evidence, source: found.source });
+    data[definition.target] = deduplicateInfoItems(current);
+    recovered.push(definition.target);
+  }
+  return recovered;
 }
 
 function sourcePartContainsEvidence(part, evidence) {
@@ -3083,6 +3108,9 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
   const allianceBrawlSectionQuality = slug === "alliance-brawl"
     ? cleanAllianceBrawlSectionQuality(data)
     : { rankingRewardsRemoved: 0, generalNotesRemoved: 0, tipsTranslated: 0, tipsRemoved: 0, staminaItemsRemoved: 0, englishItemsRemoved: 0 };
+  const allianceBrawlGuidanceRecovered = slug === "alliance-brawl"
+    ? recoverAllianceBrawlGuidance(data, sourceParts)
+    : [];
   const allianceBrawlGeneralNotesCleaned = slug === "alliance-brawl"
     ? cleanAllianceBrawlGeneralNotes(data)
     : 0;
@@ -3171,6 +3199,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     misclassifiedRankingItemsMoved,
     allianceBrawlGeneralNotesCleaned,
     allianceBrawlSectionQuality,
+    allianceBrawlGuidanceRecovered,
     aggregatePointRulesRemoved: aggregatePointRulesRemoved.length,
     aggregatePointRulePaths: aggregatePointRulesRemoved,
     governorDuelFactsRecovered: governorDuelFactsRecovered.length,
