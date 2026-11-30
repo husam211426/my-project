@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.15-alliance-brawl-guidance-recovery";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.16-alliance-brawl-note-cleanup";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2471,7 +2471,7 @@ function translateAllianceBrawlGeneralNote(item) {
 }
 
 function cleanAllianceBrawlSectionQuality(data) {
-  const stats = { rankingRewardsRemoved: 0, generalNotesRemoved: 0, tipsTranslated: 0, tipsRemoved: 0, staminaItemsRemoved: 0, englishItemsRemoved: 0 };
+  const stats = { rankingRewardsRemoved: 0, generalNotesRemoved: 0, genericNotesRemoved: 0, duplicateNotesRemoved: 0, inaccurateNotesCorrected: 0, tipsTranslated: 0, tipsRemoved: 0, staminaItemsRemoved: 0, englishItemsRemoved: 0 };
 
   const rewardEvidence = /\b(?:rewards?|receive|receives|received|bonus|prizes?|rewarded|gets? rewards?)\b/i;
   const promotionalEvidence = /Join thousands of players|comprehensive guide|complete day-by-day guide|mastered the Alliance Brawl/i;
@@ -2509,12 +2509,22 @@ function cleanAllianceBrawlSectionQuality(data) {
       /قرون|أبواق|مكافآت/i.test(detail);
     const incompleteStarCondition = /If your alliance with 10 or more stars claimed victory/i.test(evidence);
     const irrelevantVideoPromotion = /Watch the full strategy breakdown with timestamps for each stage/i.test(evidence);
+    const genericScoringSummary = /Completing tasks like escorting or raiding caravans, troop training, building upgrades, hero\/gear improvements, spending gems, earning top up points or gathering resources\/intels all contribute toward your total points/i.test(evidence);
+    const misplacedTip = /It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday|This is the day to use any and all resources you have left|This day is a fantastic opportunity to use all the stamina you\x27ve been saving/i.test(evidence);
     if (falseDuration || unsupportedHornReward || incompleteStarCondition || irrelevantVideoPromotion) stats.generalNotesRemoved++;
-    return !falseDuration && !unsupportedHornReward && !incompleteStarCondition && !irrelevantVideoPromotion;
+    if (genericScoringSummary) stats.genericNotesRemoved++;
+    if (misplacedTip) stats.duplicateNotesRemoved++;
+    return !falseDuration && !unsupportedHornReward && !incompleteStarCondition && !irrelevantVideoPromotion && !genericScoringSummary && !misplacedTip;
   }).map(item => {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
-    if (/You must be a member of an alliance before matchmaking|Your alliance needs to be ranked among the top alliances by power/i.test(evidence)) {
+    if (/This day is about troop completion\s*,?\s*not just using speedups/i.test(evidence)) {
+      detail = "يركّز هذا اليوم على إكمال تدريب القوات، وليس على استخدام عناصر التسريع وحدها.";
+      stats.inaccurateNotesCorrected++;
+    } else if (/Members that join afterwards will not be able to participate/i.test(evidence)) {
+      detail = "لا يستطيع اللاعبون الذين ينضمون إلى التحالف بعد بدء المطابقة المشاركة في الفعالية.";
+      stats.inaccurateNotesCorrected++;
+    } else if (/You must be a member of an alliance before matchmaking|Your alliance needs to be ranked among the top alliances by power/i.test(evidence)) {
       detail = "يشترط أن يكون التحالف ضمن أفضل 20 تحالفاً في المملكة من حيث القوة للمشاركة في الفعالية.";
     } else if (/Up to 13 Horns/i.test(evidence)) {
       detail = "يتاح توزيع ما يصل إلى 13 بوقاً خلال مواجهات الفعالية.";
