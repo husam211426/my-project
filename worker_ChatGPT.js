@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.28-alliance-brawl-eventslug-cpu-fix";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.29-alliance-brawl-toolkit-only-cpu-optimization";
 const MAX_VISION_IMAGES_PER_EVENT = 3;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -762,19 +762,20 @@ async function fetchEventPage(source, slug, eventSlug = slug) {
     }
 
     const html = await response.text();
-    const extractedText = htmlToText(html);
-    const contentHash = await hashTextSha256(extractedText);
     const finalUrl = response.url || pageUrl;
     const isAllianceBrawl = eventSlug === "alliance-brawl";
     const isAllianceBrawlToolkit = isAllianceBrawl && new URL(finalUrl).hostname.toLowerCase() === "ks-toolkit.com";
-    // Alliance Brawl only needs the Toolkit task tables. Avoid duplicate
-    // heading/paragraph/list scans across the other large HTML pages.
+
+    // Alliance Brawl is table-driven. Do not run the expensive whole-page
+    // HTML-to-text conversion or SHA-256 pass; retain only Toolkit tables.
     const structuredContent = isAllianceBrawl
       ? (isAllianceBrawlToolkit
           ? extractStructuredContent(html, finalUrl, { skipImages: true, skipHeadings: true, skipSections: true })
           : { headings: [], tables: [], images: [], sections: [] })
       : extractStructuredContent(html, finalUrl);
-    const fullStructuredText = formatStructuredContent(structuredContent, extractedText);
+    const fullStructuredText = formatStructuredContent(structuredContent, "");
+    const extractedText = isAllianceBrawl ? fullStructuredText : htmlToText(html);
+    const contentHash = isAllianceBrawl ? "" : await hashTextSha256(extractedText);
     const parsedUrl = new URL(finalUrl);
     const relatedPages=/centurygames\.helpshift\.com$/i.test(parsedUrl.hostname)&&/\/section\//i.test(parsedUrl.pathname)?extractHelpCenterFaqLinks(html,finalUrl):[];
     return {
@@ -4989,12 +4990,11 @@ async function fetchEventSources(slug, env = null) {
         const url = new URL(value);
         const host = url.hostname.toLowerCase();
         const path = url.pathname.toLowerCase();
-        return (
-          (host === "ks-toolkit.com" && path.includes("/data/events/alliance-brawl")) ||
-          (host === "kingshot.net" && path.includes("/events/alliance-brawl")) ||
-          (host === "kingshot.wiki" && path.includes("/events/alliance-brawl")) ||
-          (host === "centurygames.helpshift.com" && path.includes("/section/1500-alliance-brawl"))
-        );
+        // The Toolkit page contains the six structured daily task/reward
+        // tables. Other pages are intentionally excluded from this synchronous
+        // route because parsing their large HTML documents exceeds Free CPU.
+        return host === "ks-toolkit.com" &&
+          path.includes("/data/events/alliance-brawl");
       } catch {
         return false;
       }
