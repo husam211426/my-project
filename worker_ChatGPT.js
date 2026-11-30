@@ -739,6 +739,34 @@ function buildEventPageUrl(source, slug) {
   return new URL(`/events/${encodeURIComponent(slug)}/`, root.origin).href;
 }
 
+function extractAllianceBrawlTablesFast(html) {
+  const input = String(html || "");
+  const tables = [];
+  const tablePattern = /<table\b[^>]*>([\s\S]*?)<\/table>/gi;
+  let tableMatch;
+  while ((tableMatch = tablePattern.exec(input)) !== null) {
+    const rows = [];
+    const rowPattern = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+    let rowMatch;
+    while ((rowMatch = rowPattern.exec(tableMatch[1])) !== null) {
+      const cells = [];
+      const cellPattern = /<(?:th|td)\b[^>]*>([\s\S]*?)<\/(?:th|td)>/gi;
+      let cellMatch;
+      while ((cellMatch = cellPattern.exec(rowMatch[1])) !== null) {
+        const value = decodeHtmlEntities(cellMatch[1]
+          .replace(/<br\s*\/?\s*>/gi, " ")
+          .replace(/<[^>]*>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim());
+        if (value) cells.push(value);
+      }
+      if (cells.length) rows.push(cells);
+    }
+    if (rows.length) tables.push(rows);
+  }
+  return { headings: [], tables, images: [], sections: [] };
+}
+
 async function fetchEventPage(source, slug, eventSlug = slug) {
   const pageUrl = slug
     ? buildEventPageUrl(source, slug)
@@ -766,26 +794,27 @@ async function fetchEventPage(source, slug, eventSlug = slug) {
     const isAllianceBrawl = eventSlug === "alliance-brawl";
     const isAllianceBrawlToolkit = isAllianceBrawl && new URL(finalUrl).hostname.toLowerCase() === "ks-toolkit.com";
 
-    // Alliance Brawl is table-driven. Do not run the expensive whole-page
-    // HTML-to-text conversion or SHA-256 pass; retain only Toolkit tables.
+    // Alliance Brawl uses a minimal table-only parser to reduce CPU.
     const structuredContent = isAllianceBrawl
       ? (isAllianceBrawlToolkit
-          ? extractStructuredContent(html, finalUrl, { skipImages: true, skipHeadings: true, skipSections: true })
+          ? extractAllianceBrawlTablesFast(html)
           : { headings: [], tables: [], images: [], sections: [] })
       : extractStructuredContent(html, finalUrl);
     const fullStructuredText = formatStructuredContent(structuredContent, "");
     const extractedText = isAllianceBrawl ? fullStructuredText : htmlToText(html);
     const contentHash = isAllianceBrawl ? "" : await hashTextSha256(extractedText);
     const parsedUrl = new URL(finalUrl);
-    const relatedPages=/centurygames\.helpshift\.com$/i.test(parsedUrl.hostname)&&/\/section\//i.test(parsedUrl.pathname)?extractHelpCenterFaqLinks(html,finalUrl):[];
+    const relatedPages = !isAllianceBrawl && /centurygames\.helpshift\.com$/i.test(parsedUrl.hostname) && /\/section\//i.test(parsedUrl.pathname)
+      ? extractHelpCenterFaqLinks(html, finalUrl)
+      : [];
     return {
       source: finalUrl,
       relatedPages,
-      sourceDate:extractPageDate(html),
+      sourceDate: isAllianceBrawl ? null : extractPageDate(html),
       contentHash,
       success: true,
       status: response.status,
-      title: extractPageTitle(html),
+      title: isAllianceBrawl ? "Alliance Brawl daily tasks and rewards" : extractPageTitle(html),
       textLength: extractedText.length,
       structuredTextLength: fullStructuredText.length,
       sourceTextTruncated:
