@@ -87,8 +87,8 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.19-alliance-brawl-post-recovery-dedup";
-const MAX_VISION_IMAGES_PER_EVENT = 1;
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.20-beast-hunt-duration-vision-validation";
+const MAX_VISION_IMAGES_PER_EVENT = 3;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
 const VISION_AI_TIMEOUT_MS = 22000;
@@ -1949,6 +1949,22 @@ function rebuildMilestonesFromSources(data, sourceParts) {
  * فصل المهام من الأدلة عندما يضع المصدر مهمتين
  * في سطر واحد أو يدمجهما النموذج في عنصر واحد.
  */
+function extractBeastHuntTipsFromSources(sourceParts) {
+  const tips = [];
+  const pattern = /Hunting Terrors,\s*costing\s*25 stamina,\s*will be cheaper compared to hunting 3 beasts,\s*costing 30 stamina,\s*while giving the same amount of points\.?/i;
+  for (const part of sourceParts || []) {
+    const text = String(part.text || "");
+    const match = text.match(pattern);
+    if (!match) continue;
+    tips.push({
+      detail: "اصطياد وحوش الرعب بتكلفة 25 طاقة أوفر من اصطياد 3 وحوش عادية بتكلفة 30 طاقة، مع الحصول على العدد نفسه من النقاط.",
+      evidence: match[0].trim(),
+      source: part.source,
+    });
+  }
+  return deduplicateInfoItems(tips);
+}
+
 function extractTasksFromSourceText(sourceParts) {
   const tasks = [];
   const seen = new Set();
@@ -2369,12 +2385,13 @@ function extractDurationFromSources(sourceParts) {
   const explicit = [
     /(?:event\s+)?duration\s*[:：-]?\s*(\d+(?:\.\d+)?\s*(?:days?|hours?|أيام|ايام|يوم|ساعات|ساعة))/i,
     /(\d+(?:\.\d+)?\s*days?\s+total)/i,
+    /(?:is\s+)?(?:a\s+)?(\d+(?:\.\d+)?-day)\s+event/i,
   ];
   for (const part of sourceParts || []) {
     const text = [part.text || "", part.structuredText || ""].join("\n");
     for (const pattern of explicit) {
       const match = text.match(pattern);
-      if (match?.[1]) return match[1].replace(/\s+total$/i, "").trim();
+      if (match?.[1]) return match[1].replace(/-day$/i, " days").replace(/\s+total$/i, "").trim();
     }
   }
   for (const part of sourceParts || []) {
@@ -2988,10 +3005,18 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     acceptedModelTasks = modelTasks.filter(isGroundedPlayerTask);
     data.tasks = deduplicateInfoItems(acceptedModelTasks);
   }
-  const nonTaskModelItemsRemoved = Math.max(
-    0,
-    modelTasks.length - acceptedModelTasks.length
+  // Model copies of source-reconstructed tasks are replacements, not invalid tasks.
+  // Count only model items that fail the grounded player-action test as non-task removals.
+  const nonTaskModelItemsRemoved = modelTasks.filter(
+    item => !isGroundedPlayerTask(item)
+  ).length;
+  const sourceTaskEvidence = new Set(
+    sourceTasks.map(item => normalizeTextForComparison(item.evidence))
   );
+  const duplicateModelTasksReplacedBySource = modelTasks.filter(item =>
+    isGroundedPlayerTask(item) &&
+    sourceTaskEvidence.has(normalizeTextForComparison(item.evidence))
+  ).length;
 
   data.rankingRewards = data.rankingRewards
     .filter(item => !/All members will receive this reward/i.test(String(item.evidence || "")))
@@ -3021,6 +3046,13 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
         ? "القيم المعروضة للمكافآت تخص الممالك المتقدمة التي وصل فيها مركز المدينة إلى المستوى 30، وقد تختلف الكميات في الممالك الأحدث."
         : translateKnownTerms(item.detail),
     }));
+
+  if (slug === "defeat-nearby-beasts") {
+    data.tips = deduplicateInfoItems([
+      ...data.tips,
+      ...extractBeastHuntTipsFromSources(sourceParts),
+    ]);
+  }
 
   if (slug === "alliance-brawl") {
     data.strategies = data.strategies.filter(item =>
@@ -3235,6 +3267,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     discardedModelMilestones: milestoneRecovery.discardedModelMilestones || 0,
     discardedModelMilestoneRewards: milestoneRecovery.discardedModelMilestoneRewards || 0,
     nonTaskModelItemsRemoved,
+    duplicateModelTasksReplacedBySource,
     extractedTasksFromSources: sourceTasks.length,
     descriptionGenerated: !(
       typeof originalDescription === "string" && originalDescription.trim()
