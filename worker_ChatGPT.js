@@ -2623,7 +2623,7 @@ function cleanAllianceBrawlSectionQuality(data) {
   data.generalNotes = deduplicateInfoItems(data.generalNotes).filter(item => {
     const detail = String(item?.detail || "");
     const hasUntranslatedEnglish = /[A-Za-z]{3,}/.test(detail) &&
-      !/\\b(?:UTC|Truegold|Mithril|Widget)\\b/.test(detail);
+      !/\b(?:UTC|Truegold|Mithril|Widget)\b/.test(detail);
     if (hasUntranslatedEnglish) stats.englishItemsRemoved++;
     return !hasUntranslatedEnglish;
   });
