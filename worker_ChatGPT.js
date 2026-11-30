@@ -2401,7 +2401,7 @@ function cleanAllianceBrawlGeneralNotes(data) {
   if (!Array.isArray(data.generalNotes)) return 0;
   const before = data.generalNotes.length;
   const notes = data.generalNotes.filter(item => {
-    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    const evidence = String(item?.evidence || "").trim();
     return !/If your alliance with\\s+\\d+ or more stars claimed victory;?.{0,100}All Missions from Day/i.test(evidence);
   });
 
