@@ -4302,7 +4302,19 @@ async function extractMilestonesFromImages(env, sourceParts) {
 
 async function analyzeEvent(env, slug, successfulSources) {
   const startedAt = Date.now();
-  const sourceParts = successfulSources.map(item => ({
+  // Alliance Brawl has many related FAQ pages. Keep source fetching broad,
+  // but restrict synchronous analysis to the four strongest event-specific
+  // sources so the Free Worker CPU budget is not spent processing duplicates.
+  const analysisSources = slug === "alliance-brawl"
+    ? successfulSources.filter(item => {
+        const source = String(item.source || "");
+        return source.includes("ks-toolkit.com/data/events/alliance-brawl") ||
+          source.includes("kingshot.net/events/alliance-brawl") ||
+          source.includes("kingshot.wiki/events/alliance-brawl") ||
+          source.includes("centurygames.helpshift.com/hc/en/140-kingshot/section/1500-alliance-brawl");
+      }).slice(0, 4)
+    : successfulSources;
+  const sourceParts = analysisSources.map(item => ({
     source: item.source,
     title: item.title || "",
     text: item.extractedText || "",
