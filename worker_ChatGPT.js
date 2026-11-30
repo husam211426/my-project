@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.17-alliance-brawl-english-note-cleanup";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.18-alliance-brawl-generic-note-cleanup";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2471,7 +2471,7 @@ function translateAllianceBrawlGeneralNote(item) {
 }
 
 function cleanAllianceBrawlSectionQuality(data) {
-  const stats = { rankingRewardsRemoved: 0, generalNotesRemoved: 0, genericNotesRemoved: 0, duplicateNotesRemoved: 0, inaccurateNotesCorrected: 0, tipsTranslated: 0, tipsRemoved: 0, staminaItemsRemoved: 0, englishItemsRemoved: 0 };
+  const stats = { rankingRewardsRemoved: 0, generalNotesRemoved: 0, genericNotesRemoved: 0, genericStrategiesRemoved: 0, duplicateNotesRemoved: 0, inaccurateNotesCorrected: 0, tipsTranslated: 0, tipsRemoved: 0, staminaItemsRemoved: 0, englishItemsRemoved: 0 };
 
   const rewardEvidence = /\b(?:rewards?|receive|receives|received|bonus|prizes?|rewarded|gets? rewards?)\b/i;
   const promotionalEvidence = /Join thousands of players|comprehensive guide|complete day-by-day guide|mastered the Alliance Brawl/i;
@@ -2511,10 +2511,15 @@ function cleanAllianceBrawlSectionQuality(data) {
     const irrelevantVideoPromotion = /Watch the full strategy breakdown with timestamps for each stage/i.test(evidence);
     const genericScoringSummary = /Completing tasks like escorting or raiding caravans, troop training, building upgrades, hero\/gear improvements, spending gems, earning top up points or gathering resources\/intels all contribute toward your total points/i.test(evidence);
     const misplacedTip = /It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday|This is the day to use any and all resources you have left|This day is a fantastic opportunity to use all the stamina you\x27ve been saving/i.test(evidence);
-    if (falseDuration || unsupportedHornReward || incompleteStarCondition || irrelevantVideoPromotion) stats.generalNotesRemoved++;
-    if (genericScoringSummary) stats.genericNotesRemoved++;
+    const genericRankingPlaceholder =
+      /The goal is to earn more ['"]?horns['"]? than the opposing alliance/i.test(evidence) ||
+      /The final day is worth the most, so having a good .* strategy means saving some resources for a big finish/i.test(evidence) ||
+      /This is a great day to use your construction and research speedups/i.test(evidence) ||
+      /This is a very important day in the Alliance Brawl/i.test(evidence);
+    if (falseDuration || unsupportedHornReward || incompleteStarCondition || irrelevantVideoPromotion || genericRankingPlaceholder) stats.generalNotesRemoved++;
+    if (genericScoringSummary || genericRankingPlaceholder) stats.genericNotesRemoved++;
     if (misplacedTip) stats.duplicateNotesRemoved++;
-    return !falseDuration && !unsupportedHornReward && !incompleteStarCondition && !irrelevantVideoPromotion && !genericScoringSummary && !misplacedTip;
+    return !falseDuration && !unsupportedHornReward && !incompleteStarCondition && !irrelevantVideoPromotion && !genericScoringSummary && !misplacedTip && !genericRankingPlaceholder;
   }).map(item => {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     let detail = String(item?.detail || "");
@@ -2588,6 +2593,11 @@ function cleanAllianceBrawlSectionQuality(data) {
   const strategiesBefore = Array.isArray(data.strategies) ? data.strategies : [];
   data.strategies = strategiesBefore.filter(item => {
     const detail = String(item?.detail || "");
+    const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
+    if (/This is the day to use any and all resources you have left/i.test(evidence)) {
+      stats.genericStrategiesRemoved++;
+      return false;
+    }
     if (/[A-Za-z]{3,}/.test(detail) && !/\b(?:UTC|Truegold|Mithril|Widget)\b/.test(detail)) {
       stats.englishItemsRemoved++;
       return false;
