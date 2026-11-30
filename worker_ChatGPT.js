@@ -4415,7 +4415,9 @@ async function analyzeEvent(env, slug, successfulSources) {
       const content = extractFinalContent(result);
       if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] AI_CALL_DONE", JSON.stringify({ chunk: chunk.index + 1, responseChars: content.length, elapsedMs: Date.now() - chunkStartedAt }));
       if (!content) throw new Error("Primary model returned empty final content");
+      if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] JSON_PARSE_START", JSON.stringify({ responseChars: content.length }));
       parsed = parseAIJson(content);
+      if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] JSON_PARSE_DONE", JSON.stringify({ recovered: parsed?.__partialJsonRecovered === true, keys: Object.keys(parsed || {}).length }));
       chunkModel = AI_MODEL;
       responseCharacters += content.length;
       chunkResponseCharacters = content.length;
@@ -4538,9 +4540,15 @@ async function analyzeEvent(env, slug, successfulSources) {
   imageVisionDiagnostics = slug==="alliance-brawl"?{enabled:false,skipped:true,reason:"تم استخراج مكافآت المراحل من جدول نصي منظم؛ لا حاجة لتحليل صورة إضافية.",candidateImages:0,analyzedImages:0,recoveredMilestones:0,imageResults:[]}:await extractMilestonesFromImages(env,sourceParts);
 
   try {
+    if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] MERGE_START", JSON.stringify({ chunks: chunkResults.length }));
     const analysisResult = mergeChunkAnalyses(chunkResults);
+    if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] MERGE_DONE", JSON.stringify({ keys: Object.keys(analysisResult || {}).length }));
+    if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] NORMALIZE_START");
     const analysis = normalizeAnalysisResult(analysisResult, sourceParts, slug);
+    if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] NORMALIZE_DONE", JSON.stringify({ eventGeneralKeys: Object.keys(analysis?.eventGeneral || {}).length }));
+    if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] VALIDATE_START");
     const validation = validateEventAnalysis(analysis, sourceParts);
+    if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] VALIDATE_DONE", JSON.stringify({ valid: validation?.valid, complete: validation?.complete }));
     const partialJsonRecovered=chunkResults.some(item=>item.data?.__partialJsonRecovered===true);
     const jsonEnvelopeRecoveredChunks=chunkResults.map((item,index)=>item.data?.__jsonEnvelopeRecovered===true?index+1:null).filter(Boolean);
     if(jsonEnvelopeRecoveredChunks.length){validation.jsonEnvelopeRecovered=true;validation.jsonEnvelopeRecoveredChunks=jsonEnvelopeRecoveredChunks;}
@@ -6600,6 +6608,7 @@ async function handleWorkerFetch(request, env) {
           slug,
           fetched.successfulSources
         );
+        if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] ROUTE_ANALYSIS_DONE", JSON.stringify({ success: analysisResult?.success, stage: analysisResult?.stage, elapsedMs: Date.now() - startedAt }));
 
         if (!analysisResult.success) {
           return jsonResponse({
@@ -6633,14 +6642,17 @@ async function handleWorkerFetch(request, env) {
           }, 502);
         }
 
+        if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] FINAL_ANALYSIS_COPY_START");
         const finalAnalysis = {
           ...analysisResult.analysis,
         };
+        if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] FINAL_ANALYSIS_COPY_DONE");
 
         let databaseSave = null;
         let databaseSaveError = null;
         if (env.KSHOT_DB) {
           try {
+            if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] DB_SAVE_START");
             databaseSave = await saveEventAnalysisToD1(
               env,
               slug,
@@ -6649,6 +6661,7 @@ async function handleWorkerFetch(request, env) {
               analysisResult.analysisModel,
               fetched.successfulSources
             );
+            if (slug === "alliance-brawl") console.log("[AB_CPU_DIAG] DB_SAVE_DONE", JSON.stringify({ saved: databaseSave?.saved }));
           } catch (saveError) {
             databaseSaveError = String(saveError);
           }
