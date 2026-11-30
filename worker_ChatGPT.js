@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.20-beast-hunt-duration-vision-validation";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.21-beast-hunt-section-cleanup";
 const MAX_VISION_IMAGES_PER_EVENT = 3;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1965,6 +1965,53 @@ function extractBeastHuntTipsFromSources(sourceParts) {
   return deduplicateInfoItems(tips);
 }
 
+function cleanBeastHuntSections(data) {
+  const stats = {
+    misclassifiedRankingItemsMoved: 0,
+    duplicateTipsRemoved: 0,
+  };
+  const rankingBefore = Array.isArray(data.rankingRewards) ? data.rankingRewards : [];
+  const movedTips = [];
+  const staminaAdvicePattern = /Hunting Terrors,\\s*costing\\s*25 stamina,\\s*will be cheaper compared to hunting 3 beasts,\\s*costing 30 stamina,\\s*while giving the same amount of points\\.?/i;
+  data.rankingRewards = rankingBefore.filter(item => {
+    const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+    if (!staminaAdvicePattern.test(evidence)) return true;
+    movedTips.push({
+      detail: "اصطياد وحوش الرعب بتكلفة 25 طاقة أوفر من اصطياد 3 وحوش عادية بتكلفة 30 طاقة، مع الحصول على العدد نفسه من النقاط.",
+      evidence,
+      source: item.source,
+    });
+    stats.misclassifiedRankingItemsMoved++;
+    return false;
+  });
+
+  const taskAndRuleEvidence = new Set(
+    [...(Array.isArray(data.tasks) ? data.tasks : []),
+     ...(Array.isArray(data.pointRules) ? data.pointRules : [])]
+      .map(item => normalizeTextForComparison(item?.evidence || ""))
+      .filter(Boolean)
+  );
+  const tipsBefore = Array.isArray(data.tips) ? data.tips : [];
+  const uniqueTips = [];
+  const seenTipEvidence = new Set();
+  for (const item of [...tipsBefore, ...movedTips]) {
+    const evidenceKey = normalizeTextForComparison(item?.evidence || "");
+    if (evidenceKey && taskAndRuleEvidence.has(evidenceKey)) {
+      stats.duplicateTipsRemoved++;
+      continue;
+    }
+    const key = evidenceKey || normalizeTextForComparison(item?.detail || "");
+    if (key && seenTipEvidence.has(key)) {
+      stats.duplicateTipsRemoved++;
+      continue;
+    }
+    if (key) seenTipEvidence.add(key);
+    uniqueTips.push(item);
+  }
+  data.tips = uniqueTips;
+  return stats;
+}
+
 function extractTasksFromSourceText(sourceParts) {
   const tasks = [];
   const seen = new Set();
@@ -3054,6 +3101,10 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     ]);
   }
 
+  const beastHuntSectionCleanup = slug === "defeat-nearby-beasts"
+    ? cleanBeastHuntSections(data)
+    : { misclassifiedRankingItemsMoved: 0, duplicateTipsRemoved: 0 };
+
   if (slug === "alliance-brawl") {
     data.strategies = data.strategies.filter(item =>
       !/Only Governors? in the alliance at the moment the matchmaking phase starts|Only governors? in the alliance at the moment the matchmaking phase starts|Governors in the alliance at the start of the event matchmaking can earn points/i.test(String(item.evidence || ""))
@@ -3288,6 +3339,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     allianceBrawlMilestonesRecovered:slug==="alliance-brawl"?extractAllianceBrawlMilestones(sourceParts).length:0,
     allianceBrawlRankingRulesRecovered:slug==="alliance-brawl"?extractAllianceBrawlRankingRewards(sourceParts).length:0,
     misclassifiedRankingItemsMoved,
+    beastHuntSectionCleanup,
     allianceBrawlGeneralNotesCleaned,
     allianceBrawlPostRecoveryCleanup,
     allianceBrawlSectionQuality,
