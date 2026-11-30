@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.26-alliance-brawl-skip-image-context-cpu-fix";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.27-alliance-brawl-table-only-html-cpu-fix";
 const MAX_VISION_IMAGES_PER_EVENT = 3;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -622,11 +622,13 @@ function extractStructuredContent(html, pageUrl, options = {}) {
     .replace(/<!-- [\s\S]*? -->/g, " ");
   const sections = [];
   const headings = [];
-  const headingPattern = /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi;
-  let hm;
-  while ((hm = headingPattern.exec(clean)) !== null) {
-    const title = htmlToText(hm[2]);
-    if (title) headings.push({ level: Number(hm[1][1]), title });
+  if (!options.skipHeadings) {
+    const headingPattern = /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi;
+    let hm;
+    while ((hm = headingPattern.exec(clean)) !== null) {
+      const title = htmlToText(hm[2]);
+      if (title) headings.push({ level: Number(hm[1][1]), title });
+    }
   }
 
   const tables = [];
@@ -681,11 +683,13 @@ function extractStructuredContent(html, pageUrl, options = {}) {
     }
   }
 
-  const blockPattern = /<(p|li|h[1-6]|blockquote)\b[^>]*>([\s\S]*?)<\/\1>/gi;
-  let bm;
-  while ((bm = blockPattern.exec(clean)) !== null) {
-    const text = htmlToText(bm[2]);
-    if (text) sections.push({ type: bm[1].toLowerCase(), text });
+  if (!options.skipSections) {
+    const blockPattern = /<(p|li|h[1-6]|blockquote)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+    let bm;
+    while ((bm = blockPattern.exec(clean)) !== null) {
+      const text = htmlToText(bm[2]);
+      if (text) sections.push({ type: bm[1].toLowerCase(), text });
+    }
   }
 
   return { headings, tables, images: images.slice(0, 40), sections };
@@ -760,9 +764,18 @@ async function fetchEventPage(source, slug) {
     const html = await response.text();
     const extractedText = htmlToText(html);
     const contentHash = await hashTextSha256(extractedText);
-    const structuredContent = extractStructuredContent(html, response.url || pageUrl, { skipImages: slug === "alliance-brawl" });
+    const finalUrl = response.url || pageUrl;
+    const isAllianceBrawl = slug === "alliance-brawl";
+    const isAllianceBrawlToolkit = isAllianceBrawl && new URL(finalUrl).hostname.toLowerCase() === "ks-toolkit.com";
+    // Alliance Brawl only needs the Toolkit task tables. Avoid duplicate
+    // heading/paragraph/list scans across the other large HTML pages.
+    const structuredContent = isAllianceBrawl
+      ? (isAllianceBrawlToolkit
+          ? extractStructuredContent(html, finalUrl, { skipImages: true, skipHeadings: true, skipSections: true })
+          : { headings: [], tables: [], images: [], sections: [] })
+      : extractStructuredContent(html, finalUrl);
     const fullStructuredText = formatStructuredContent(structuredContent, extractedText);
-    const finalUrl=response.url||pageUrl,parsedUrl=new URL(finalUrl);
+    const parsedUrl = new URL(finalUrl);
     const relatedPages=/centurygames\.helpshift\.com$/i.test(parsedUrl.hostname)&&/\/section\//i.test(parsedUrl.pathname)?extractHelpCenterFaqLinks(html,finalUrl):[];
     return {
       source: finalUrl,
