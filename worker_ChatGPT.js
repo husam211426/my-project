@@ -4963,23 +4963,49 @@ async function fetchEventSources(slug, env = null) {
       return "";
     }
   };
-  const pageUrls = [...new Set(storedUrls.map(canonicalSourceUrl).filter(Boolean))];
-  const initialResults=await mapWithConcurrency(pageUrls,4,pageUrl=>fetchEventPage(pageUrl));
-  const relatedUrls=[...new Set(initialResults.flatMap(x=>Array.isArray(x.relatedPages)?x.relatedPages:[]).map(canonicalSourceUrl).filter(Boolean))].filter(x=>!pageUrls.includes(x));
-  const relatedResults=await mapWithConcurrency(relatedUrls,4,pageUrl=>fetchEventPage(pageUrl));
-  const sourceResults=[...initialResults,...relatedResults];
+  let pageUrls = [...new Set(storedUrls.map(canonicalSourceUrl).filter(Boolean))];
+
+  // Alliance Brawl is a high-CPU page set: only fetch the four verified,
+  // event-specific sources needed for its milestones and daily task tables.
+  // Filter BEFORE downloading/parsing HTML, not later during AI analysis.
+  if (slug === "alliance-brawl") {
+    pageUrls = pageUrls.filter(value => {
+      try {
+        const url = new URL(value);
+        const host = url.hostname.toLowerCase();
+        const path = url.pathname.toLowerCase();
+        return (
+          (host === "ks-toolkit.com" && path.includes("/data/events/alliance-brawl")) ||
+          (host === "kingshot.net" && path.includes("/events/alliance-brawl")) ||
+          (host === "kingshot.wiki" && path.includes("/events/alliance-brawl")) ||
+          (host === "centurygames.helpshift.com" && path.includes("/section/1500-alliance-brawl"))
+        );
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  const initialResults = await mapWithConcurrency(pageUrls, 3, pageUrl => fetchEventPage(pageUrl));
+  const relatedUrls = slug === "alliance-brawl"
+    ? []
+    : [...new Set(initialResults.flatMap(x => Array.isArray(x.relatedPages) ? x.relatedPages : []).map(canonicalSourceUrl).filter(Boolean))]
+        .filter(x => !pageUrls.includes(x));
+  const relatedResults = await mapWithConcurrency(relatedUrls, 3, pageUrl => fetchEventPage(pageUrl));
+  const sourceResults = [...initialResults, ...relatedResults];
   const eventRow = env?.KSHOT_DB
     ? await env.KSHOT_DB.prepare("SELECT english_name FROM events WHERE slug = ?").bind(slug).first().catch(() => null)
     : null;
-  if ((eventRow?.english_name || slug) && sourceResults.length <= 8) {
+
+  // Alliance Brawl already has the four strongest primary sources above.
+  // Skip the optional multi-call MCP request for this event to protect CPU
+  // and subrequest budgets on the Free Worker.
+  if (slug !== "alliance-brawl" && (eventRow?.english_name || slug) && sourceResults.length <= 8) {
     sourceResults.push(await fetchKingshotCommandEventSource(
       getSafeEnglishEventName(slug, eventRow?.english_name || ""),
       slug
     ));
-  } else if (eventRow?.english_name || slug) {
-    // Keep high-coverage events below the Workers subrequest ceiling.
-    // The primary event pages and official FAQ pages take priority over the
-    // optional multi-call MCP handshake when many pages were discovered.
+  } else if (slug !== "alliance-brawl" && (eventRow?.english_name || slug)) {
     sourceResults.push({
       source: KINGSHOTCOMMAND_MCP_URL,
       success: false,
