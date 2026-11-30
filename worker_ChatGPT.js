@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.23-alliance-brawl-conflict-fix";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.24-alliance-brawl-daily-tasks-milestones-fix";
 const MAX_VISION_IMAGES_PER_EVENT = 3;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -1541,7 +1541,7 @@ for(const row of table.slice(1)){
 if(!Array.isArray(row)||row.length<2)continue;
 const points=Number(String(row[0]||"").replace(/,/g,"").trim());
 const rewardText=String(row[1]||"").trim();
-const targets=day.day===6?[100,37500,75000,125000,187500]:[100,25000,50000,87500,125000];
+const targets=day.day>=5?[100,37500,75000,125000,187500]:[100,25000,50000,87500,125000];
 if(!targets.includes(points)||!/[×xX]/.test(rewardText))continue;
 const evidence=String(row[0]).trim()+" | "+rewardText;
 const key=day.day+":"+points;
@@ -1560,7 +1560,7 @@ if(!active)continue;
 const d=ALLIANCE_BRAWL_DAYS.find(x=>x.pattern.test(line));if(d){day=d;continue;}
 if(!day)continue;
 const m=line.match(/^([\d,]+)\s*\|\s*(.+)$/);if(!m||!/[×xX]/.test(m[2]))continue;
-const points=Number(m[1].replace(/,/g,"")),targets=day.day===6?[100,37500,75000,125000,187500]:[100,25000,50000,87500,125000];
+const points=Number(m[1].replace(/,/g,"")),targets=day.day>=5?[100,37500,75000,125000,187500]:[100,25000,50000,87500,125000];
 if(!targets.includes(points))continue;
 const key=day.day+":"+points;
 if(!found.has(key))found.set(key,{number:targets.indexOf(points)+1,points,type:String(day.day),dayName:day.name,evidence:line,source});
@@ -2025,7 +2025,43 @@ function cleanBeastHuntSections(data) {
   return stats;
 }
 
+function extractAllianceBrawlTasks(sourceParts) {
+  const tasks = [];
+  const seen = new Set();
+  const part = (sourceParts || []).find(item => String(item.source || "").includes("ks-toolkit.com/data/events/alliance-brawl"));
+  if (!part) return tasks;
+  const tables = Array.isArray(part.structuredContent?.tables) ? part.structuredContent.tables : [];
+  const taskTables = tables.filter(table =>
+    Array.isArray(table) && Array.isArray(table[0]) &&
+    /^action$/i.test(String(table[0][0] || "").trim()) &&
+    /^points$/i.test(String(table[0][1] || "").trim())
+  );
+  if (taskTables.length < 6) return tasks;
+  for (let dayIndex = 0; dayIndex < 6; dayIndex++) {
+    const day = ALLIANCE_BRAWL_DAYS[dayIndex], table = taskTables[dayIndex];
+    if (!day || !Array.isArray(table)) continue;
+    for (const row of table.slice(1)) {
+      if (!Array.isArray(row) || row.length < 2) continue;
+      const action = String(row[0] || "").trim();
+      const rawPoints = String(row[1] || "").trim();
+      const points = Number(rawPoints.replace(/,/g, ""));
+      const kingdomDay = String(row[2] || "").trim();
+      if (!action || !Number.isFinite(points) || points < 0) continue;
+      const evidence = row.slice(0, 3).map(value => String(value || "").trim()).filter(Boolean).join(" | ");
+      const key = day.day + "|" + normalizeTextForComparison(evidence);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      let detail = `اليوم ${day.day} — ${day.name}: ${translatePointAction(action)} — ${formatArabicPointCount(points)}`;
+      if (kingdomDay && !/^all$/i.test(kingdomDay)) detail += ` (متاح ابتداءً من يوم المملكة ${kingdomDay})`;
+      tasks.push({ detail, evidence, source: part.source, dayNumber: day.day, dayName: day.name });
+    }
+  }
+  return tasks;
+}
+
 function extractTasksFromSourceText(sourceParts) {
+  const allianceBrawlTasks = extractAllianceBrawlTasks(sourceParts);
+  if (allianceBrawlTasks.length) return allianceBrawlTasks;
   const tasks = [];
   const seen = new Set();
 
@@ -2096,6 +2132,21 @@ function formatArabicPointCount(value) {
 function translatePointAction(action) {
   const value = String(action || "").trim();
   const replacements = [
+    [/^Escort 1 (?:truck|caravan) of any grade$/i, "رافق شاحنة واحدة من أي رتبة"],
+    [/^Raid 1 (?:truck|caravan) of any grade$/i, "أغِر على شاحنة واحدة من أي رتبة"],
+    [/^Use 1 Tempered Truegold$/i, "استخدم وحدة ذهب حقيقي مُعالج واحدة"],
+    [/^Use 1 Truegold Dust for tech research$/i, "استخدم وحدة غبار الذهب الحقيقي واحدة لأبحاث التقنية"],
+    [/^Use 1m of speedups for construction \(not Gem speedups\)$/i, "استخدم دقيقة واحدة من تسريعات البناء، باستثناء التسريع بالجواهر"],
+    [/^Use 1m of speedups for research \(not Gem speedups\)$/i, "استخدم دقيقة واحدة من تسريعات البحث، باستثناء التسريع بالجواهر"],
+    [/^Use 1m of speedups for troop training or promotion \(not Gem speedups\)$/i, "استخدم دقيقة واحدة من تسريعات تدريب القوات أو ترقيتها، باستثناء التسريع بالجواهر"],
+    [/^Use 1m of speedups to learn Master skills$/i, "استخدم دقيقة واحدة من التسريعات لتعلم مهارات السيد"],
+    [/^Use any 1 Master Emblem \(excluding General Emblems\)$/i, "استخدم شارة سيد واحدة، باستثناء الشارات العامة"],
+    [/^Use 1 Master's Manuscript$/i, "استخدم مخطوطة سيد واحدة"],
+    [/^Obtain 1 Top-up Point$/i, "احصل على نقطة شحن واحدة"],
+    [/^Raise Governor Charm max score by 1$/i, "ارفع الحد الأقصى لتقييم تعويذة الحاكم بمقدار 1"],
+    [/^Raise Governor Gear max score by 1$/i, "ارفع تقييم معدات الحاكم بمقدار 1"],
+    [/^Raise max Governor Gear Infusion points by 1$/i, "ارفع الحد الأقصى لنقاط إشباع معدات الحاكم بمقدار 1"],
+    [/^Raise pet advancement score by 1$/i, "ارفع نقاط تقدم الحيوان الأليف بمقدار 1"],
     [/^Use 1 minute of Speedups for Construction$/i, "استخدم دقيقة واحدة من تسريع البناء"],
     [/^Use 1 minute of Speedups for Research$/i, "استخدم دقيقة واحدة من تسريع البحث"],
     [/^Use 1 minute of Speedups for Training(?: \(Training, Promotion\))?$/i, "استخدم دقيقة واحدة من تسريع التدريب"],
@@ -2723,6 +2774,9 @@ function cleanAllianceBrawlSectionQuality(data) {
     const evidence = String(item?.evidence || "").replace(/\s+/g, " ").trim();
     if (/Coordinate with your alliance to run terror rallies, use your remaining hero shards, enhance any gear you can, and burn through your last speedups/i.test(evidence)) {
       return { ...item, detail: "نسّق مع تحالفك لتنظيم حشود صيد وحوش الرعب، واستخدم شظايا الأبطال المتبقية، وطوّر المعدات المتاحة، واستفد من عناصر التسريع قبل انتهاء الفعالية." };
+    }
+    if (/The biggest points come from using Taming Marks to refine your pets, especially Advanced ones/i.test(evidence)) {
+      return { ...item, detail: "استخدم علامات الترويض لتحسين الحيوانات الأليفة، وامنح العلامات المتقدمة أولوية لأنها تمنح نقاطاً أعلى." };
     }
     return { ...item, detail: translateKnownTerms(item.detail) };
   });
@@ -3371,6 +3425,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     genericGeneralNoteRepairPaths: genericGeneralNotesRepaired,
     sourcePointRulesRecovered: sourcePointRules.length,
     allianceBrawlMilestonesRecovered:slug==="alliance-brawl"?extractAllianceBrawlMilestones(sourceParts).length:0,
+    allianceBrawlTasksRecovered:slug==="alliance-brawl"?extractAllianceBrawlTasks(sourceParts).length:0,
     allianceBrawlRankingRulesRecovered:slug==="alliance-brawl"?extractAllianceBrawlRankingRewards(sourceParts).length:0,
     misclassifiedRankingItemsMoved,
     beastHuntSectionCleanup,
@@ -3734,6 +3789,10 @@ function validateEventAnalysis(data, sourceParts) {
 
   const expectedTasks = extractTasksFromSourceText(sourceParts);
   const extractedTasks = deduplicateInfoItems(data.tasks || []);
+  const hasAllianceBrawlToolkitSource = (sourceParts || []).some(part => String(part.source || "").includes("ks-toolkit.com/data/events/alliance-brawl"));
+  const expectedAllianceBrawlDays = hasAllianceBrawlToolkitSource ? 6 : 0;
+  const extractedAllianceBrawlDays = new Set(extractedTasks.map(item => Number(item.dayNumber)).filter(Number.isInteger));
+  const missingAllianceBrawlDays = Array.from({ length: expectedAllianceBrawlDays }, (_, index) => index + 1).filter(day => !extractedAllianceBrawlDays.has(day));
   const expectedMilestones = extractExpectedMilestones(sourceParts);
   const duplicateWarnings = [];
 
@@ -3797,6 +3856,7 @@ function validateEventAnalysis(data, sourceParts) {
     ...findMissingMilestones(data, sourceParts),
     ...findMilestoneRewardWarnings(data, sourceParts),
     ...findMissingSourceTasks(data, sourceParts),
+    ...(missingAllianceBrawlDays.length ? [`alliance_brawl_daily_tasks_missing_days:${missingAllianceBrawlDays.join(",")}`] : []),
     ...findDuplicateStaminaStrategy(data),
     ...findUnsupportedEvidence(data, sourceParts),
     ...duplicateWarnings,
@@ -3851,7 +3911,7 @@ function buildEventPrompts(slug, sourceParts) {
 - detail: عربي واضح ومحدد، بحد أقصى 180 حرفاً. تجنب العناوين العامة مثل "النقاط" و"المكافآت" و"النصائح" و"العب اللعبة".
 - evidence: اقتباس حرفي متصل من المصدر نفسه، بحد أقصى 260 حرفاً، دون حذف داخلي أو (...). لا تختصر صفوف المكافآت أو جداول النقاط إذا كان الاختصار سيحذف كمية أو وحدة أو قيمة.
 - في tasks استخرج كل فعل أو مهمة صريحة يستطيع اللاعب تنفيذها، ولا تخلط بينها وبين وصف نظام الفعالية.
-- في مواجهة التحالف تحديداً، اترك tasks فارغة؛ أنشطة الأيام الستة وقيمها تُحفظ في pointRules، وصناديق كل يوم في milestones وmilestoneRewards.
+- في مواجهة التحالف تحديداً، لا تخمّن المهام داخل tasks؛ سيعيد Worker بناء المهام اليومية وربطها بأيامها من جداول المصدر المنظمة. تبقى pointRules لقواعد النقاط، وmilestones وmilestoneRewards لعتبات ومكافآت الصناديق.
 - في pointRules لا تكرر عشرات الصفوف الرقمية التي تظهر كسطور مستقلة بصيغة النشاط ثم عدد points أو بصيغة عدد points per، لأن Worker يستخرج هذه الصفوف آلياً مع أدلتها. ركّز فقط على قواعد النقاط التي لا يمكن التقاطها كسطر رقمي مستقل، وباختصار.
 - في milestoneRewards لا تكتب مكافأة عامة أو عنواناً فقط؛ اذكر الكميات والأسماء والوحدات التي تظهر بوضوح في المصدر، واترك المكافأة فارغة عند تعذر قراءتها.
 - source: رابط المصدر الذي يحتوي الاقتباس حرفياً.
