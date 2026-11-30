@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.18-alliance-brawl-generic-note-cleanup";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.19-alliance-brawl-post-recovery-dedup";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -3139,6 +3139,36 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
   const allianceBrawlGuidanceRecovered = slug === "alliance-brawl"
     ? recoverAllianceBrawlGuidance(data, sourceParts)
     : [];
+  // التنظيف بعد استعادة الأدلة، لأن الاستعادة قد تعيد عناصر عامة أو مكافآت مكررة.
+  const allianceBrawlPostRecoveryCleanup = slug === "alliance-brawl"
+    ? (() => {
+        const beforeRanking = Array.isArray(data.rankingRewards) ? data.rankingRewards : [];
+        const seenRankingEvidence = new Set();
+        let duplicateRankingRewardsRemoved = 0;
+        data.rankingRewards = beforeRanking.filter(item => {
+          const evidenceKey = normalizeTextForComparison(item?.evidence || "");
+          const detailKey = normalizeTextForComparison(item?.detail || "");
+          const key = evidenceKey || detailKey;
+          if (!key || seenRankingEvidence.has(key)) {
+            duplicateRankingRewardsRemoved++;
+            return false;
+          }
+          seenRankingEvidence.add(key);
+          return true;
+        });
+        const beforeStrategies = Array.isArray(data.strategies) ? data.strategies : [];
+        let genericStrategiesRemoved = 0;
+        data.strategies = beforeStrategies.filter(item => {
+          const evidence = String(item?.evidence || "").replace(/\\s+/g, " ").trim();
+          const genericLastDayAdvice = /This is the day to use any and all resources you have left/i.test(evidence);
+          if (genericLastDayAdvice) genericStrategiesRemoved++;
+          return !genericLastDayAdvice;
+        });
+        data.rankingRewards = deduplicateInfoItems(data.rankingRewards);
+        data.strategies = deduplicateInfoItems(data.strategies);
+        return { duplicateRankingRewardsRemoved, genericStrategiesRemoved };
+      })()
+    : { duplicateRankingRewardsRemoved: 0, genericStrategiesRemoved: 0 };
   const allianceBrawlGeneralNotesCleaned = slug === "alliance-brawl"
     ? cleanAllianceBrawlGeneralNotes(data)
     : 0;
@@ -3226,6 +3256,7 @@ function normalizeEventAnalysis(data, sourceParts, slug) {
     allianceBrawlRankingRulesRecovered:slug==="alliance-brawl"?extractAllianceBrawlRankingRewards(sourceParts).length:0,
     misclassifiedRankingItemsMoved,
     allianceBrawlGeneralNotesCleaned,
+    allianceBrawlPostRecoveryCleanup,
     allianceBrawlSectionQuality,
     allianceBrawlGuidanceRecovered,
     aggregatePointRulesRemoved: aggregatePointRulesRemoved.length,
