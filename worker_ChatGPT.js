@@ -1385,11 +1385,25 @@ function deduplicateInfoItems(items) {
       : [];
     const sources = [...new Set([source, ...extraSources].filter(Boolean))];
 
+    const dayMetadata = {
+      ...(item.dayNumber !== undefined && item.dayNumber !== null &&
+          Number.isInteger(Number(item.dayNumber))
+        ? { dayNumber: Number(item.dayNumber) }
+        : {}),
+      ...(typeof item.dayName === "string" && item.dayName.trim()
+        ? { dayName: item.dayName.trim() }
+        : {}),
+      ...(typeof item.dayId === "string" && item.dayId.trim()
+        ? { dayId: item.dayId.trim() }
+        : {}),
+    };
+
     if (!bySignature.has(key)) {
       bySignature.set(key, {
         detail,
         evidence,
         source: source || sources[0] || "",
+        ...dayMetadata,
         ...(sources.length > 1 ? { supportingSources: sources } : {}),
       });
     } else {
@@ -1401,6 +1415,16 @@ function deduplicateInfoItems(items) {
       ].filter(Boolean))];
       if (mergedSources.length > 1) {
         existing.supportingSources = mergedSources;
+      }
+      // Preserve day metadata when deduplicating source-grounded daily tasks.
+      if (existing.dayNumber === undefined && dayMetadata.dayNumber !== undefined) {
+        existing.dayNumber = dayMetadata.dayNumber;
+      }
+      if (!existing.dayName && dayMetadata.dayName) {
+        existing.dayName = dayMetadata.dayName;
+      }
+      if (!existing.dayId && dayMetadata.dayId) {
+        existing.dayId = dayMetadata.dayId;
       }
     }
   }
