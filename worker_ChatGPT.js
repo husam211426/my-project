@@ -87,7 +87,7 @@ const AI_TIMEOUT_MS = 30000;
 const MAX_SOURCE_TEXT = 48000;
 const MAX_AI_INPUT = 26000;
 const MAX_AI_TOKENS = 4000;
-const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.16-alliance-brawl-note-cleanup";
+const ANALYSIS_ENGINE_VERSION = "source-grounded-points-v18.17-alliance-brawl-english-note-cleanup";
 const MAX_VISION_IMAGES_PER_EVENT = 1;
 const MAX_VISION_IMAGE_BYTES = 4 * 1024 * 1024;
 const VISION_IMAGE_TIMEOUT_MS = 10000;
@@ -2544,6 +2544,8 @@ function cleanAllianceBrawlSectionQuality(data) {
       detail = "تُوزّع جميع المكافآت يوم الأحد الساعة 12:00 بالتوقيت العالمي.";
     } else if (/Alliance Daily Rewards, Alliance Star Rewards, and Ranking Rewards are only distributed to current members/i.test(evidence)) {
       detail = "تُمنح المكافآت اليومية ومكافآت نجوم التحالف ومكافآت الترتيب للأعضاء الموجودين في التحالف وقت احتساب النتائج فقط.";
+    } else if (/All members will receive (?:this )?reward,? which helps the growth of the alliance/i.test(evidence)) {
+      detail = "يحصل جميع أعضاء التحالف على مكافأة تسهم في تطوير التحالف.";
     } else if (/Kingdom day is the age of your kingdom/i.test(evidence)) {
       detail = "يتأثر محتوى الفعالية بعمر المملكة.";
     } else if (/Promoting troops scores the difference between the training points of the two tiers/i.test(evidence)) {
@@ -2618,7 +2620,13 @@ function cleanAllianceBrawlSectionQuality(data) {
   });
 
   data.rankingRewards = deduplicateInfoItems(data.rankingRewards);
-  data.generalNotes = deduplicateInfoItems(data.generalNotes);
+  data.generalNotes = deduplicateInfoItems(data.generalNotes).filter(item => {
+    const detail = String(item?.detail || "");
+    const hasUntranslatedEnglish = /[A-Za-z]{3,}/.test(detail) &&
+      !/\\b(?:UTC|Truegold|Mithril|Widget)\\b/.test(detail);
+    if (hasUntranslatedEnglish) stats.englishItemsRemoved++;
+    return !hasUntranslatedEnglish;
+  });
   data.tips = deduplicateInfoItems(data.tips);
   data.strategies = deduplicateInfoItems(data.strategies);
   data.staminaInformation = deduplicateInfoItems(data.staminaInformation);
