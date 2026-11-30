@@ -2513,7 +2513,7 @@ function cleanAllianceBrawlSectionQuality(data) {
     const misplacedTip = /It is highly recommended that you save all (?:of )?your Intel Missions for Tuesday and Thursday|This is the day to use any and all resources you have left|This day is a fantastic opportunity to use all the stamina you\x27ve been saving/i.test(evidence);
     const genericRankingPlaceholder =
       /The goal is to earn more ['"]?horns['"]? than the opposing alliance/i.test(evidence) ||
-      /The final day is worth the most, so having a good .* strategy means saving some resources for a big finish/i.test(evidence) ||
+      /The final day is worth the most/i.test(evidence) ||
       /This is a great day to use your construction and research speedups/i.test(evidence) ||
       /This is a very important day in the Alliance Brawl/i.test(evidence);
     if (falseDuration || unsupportedHornReward || incompleteStarCondition || irrelevantVideoPromotion || genericRankingPlaceholder) stats.generalNotesRemoved++;
