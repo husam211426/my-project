@@ -1,0 +1,913 @@
+Build configuration: [sf PRESENT_TIME_OFFSET=0 FORCE_HWC_FOR_RBG_TO_YUV=0 MAX_VIRT_DISPLAY_DIM=0 RUNNING_WITHOUT_SYNC_FRAMEWORK=0 NUM_FRAMEBUFFER_SURFACE_BUFFERS=3] [libui] [libgui]
+
+Display identification data:
+Display 0 (HWC display 1): no identification data
+
+Wide-Color information:
+Device has wide color built-in display: 0
+Device uses color management: 0
+DisplayColorSetting: Managed
+Display 0 color modes:
+    ColorMode::NATIVE (0)
+    Current color mode: ColorMode::NATIVE (0)
+
+Sync configuration: [using: EGL_ANDROID_native_fence_sync EGL_KHR_wait_sync]
+
+Scheduler:
++  Idle timer: off
++  Touch timer: off
++  Use content detection: off
+
+ScreenOff: 0d00:33:25.880
+60fps: 5d09:10:01.528
+
+           app phase:   1000000 ns	         SF phase:   1000000 ns
+     early app phase:   1000000 ns	   early SF phase:   1000000 ns
+  GL early app phase:   1000000 ns	GL early SF phase:   1000000 ns
+next VSYNC threshold: 9223372036854775807 ns
+      present offset:         0 ns	     VSYNC period:  20000000 ns
+
+DesiredDisplayConfigSpecs (DisplayManager): default config ID: 0, primary range: [0.00 60.00], app request range: [0.00 inf]
+
+(config override by backdoor: no)
+
+app: state=Idle VSyncState={displayId=0, count=16220523}
+  pending events (count=0):
+  connections (count=23):
+    Connection{0xb5a40f60, VSyncRequest::None}
+    Connection{0xb5a41dd0, VSyncRequest::None}
+    Connection{0xb5a43b20, VSyncRequest::None}
+    Connection{0xb5a41740, VSyncRequest::None}
+    Connection{0xb5a43a40, VSyncRequest::None}
+    Connection{0xb5a42620, VSyncRequest::None}
+    Connection{0xb5a429a0, VSyncRequest::None}
+    Connection{0xb5a42bd0, VSyncRequest::None}
+    Connection{0xb5a420e0, VSyncRequest::None}
+    Connection{0xb5a428c0, VSyncRequest::None}
+    Connection{0xb5a43500, VSyncRequest::None}
+    Connection{0xb5a48820, VSyncRequest::None}
+    Connection{0xb5a41900, VSyncRequest::None}
+    Connection{0xb5a476a0, VSyncRequest::None}
+    Connection{0xb5a49620, VSyncRequest::None}
+    Connection{0xb5a41d60, VSyncRequest::None}
+    Connection{0xb5a4b140, VSyncRequest::None}
+    Connection{0xb5a4e2b0, VSyncRequest::None}
+    Connection{0xb5a483c0, VSyncRequest::None}
+    Connection{0xb5a55f60, VSyncRequest::None}
+    Connection{0xb5a53560, VSyncRequest::None}
+    Connection{0xb5a4fb30, VSyncRequest::None}
+    Connection{0xb5a51ce0, VSyncRequest::None}
+VsyncReactor in use
+Has 0 unfired fences
+mInternalIgnoreFences=1 mExternalIgnoreFences=0
+mMoreSamplesNeeded=1 mPeriodConfirmationInProgress=1
+mPeriodTransitioningTo=nullptr
+Last HW vsync was 21.02ms ago
+CallbackRepeaters:
+	app: mPeriod=16.67 last vsync time -195.19ms relative to now (stopped)
+	SamplingThreadDispSyncListener: mPeriod=16.67 last vsync time -419.23ms relative to now (stopped)
+	sf: mPeriod=16.67 last vsync time 8.88ms relative to now (running)
+VSyncTracker:
+	mIdealPeriod=16.67
+	Refresh Rate Map:
+		For ideal period 20.00ms: period = 22.56ms, intercept = 1248626
+		For ideal period 16.67ms: period = 15.64ms, intercept = 410110
+VSyncDispatch:
+	Timer:
+		DebugState: Waiting
+	mTimerSlack: 0.50ms mMinVsyncDistance: 3.00ms
+	mIntendedWakeupTime: 8.82ms from now
+	mLastTimerCallback: 6.76ms ago mLastTimerSchedule: 6.27ms ago
+	Callbacks:
+		app:  
+			mWorkDuration: 15.67ms mEarliestVsync: -195.25ms relative to now
+			mLastDispatchTime: 195.25ms ago
+		SamplingThreadDispSyncListener:  
+			mWorkDuration: 19.67ms mEarliestVsync: -419.30ms relative to now
+			mLastDispatchTime: 419.30ms ago
+		sf:  [wake up in 8.79ms for vsync 24.46ms from now]
+			mWorkDuration: 15.67ms mEarliestVsync: 8.81ms relative to now
+			mLastDispatchTime: -8.81ms ago
+
+Static screen stats:
+  < 1 frames: 83917.094 s (18.0%)
+  < 2 frames: 164650.516 s (35.4%)
+  < 3 frames: 82032.883 s (17.6%)
+  < 4 frames: 2700.408 s (0.6%)
+  < 5 frames: 377.128 s (0.1%)
+  < 6 frames: 39.134 s (0.0%)
+  < 7 frames: 51.424 s (0.0%)
+  7+ frames: 131223.828 s (28.2%)
+
+Total missed frame count: 546381
+HWC missed frame count: 290074
+GPU missed frame count: 302703
+
+Buffering stats:
+  [Layer name] <Active time> <Two buffer> <Double buffered> <Triple buffered>
+  [SurfaceView - org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity#0] 160855.88 0.000 0.030 0.789
+  [SurfaceView - com.majed.player.app/com.majed.player.app.activities.PlayerActivity#0] 91980.10 0.000 0.000 0.015
+  [com.google.android.apps.tv.dreamx/android.service.dreams.DreamActivity#0] 20427.86 0.000 0.000 0.116
+  [org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity#0] 19440.58 0.009 0.439 0.561
+  [org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelActivity#0] 18841.89 0.023 0.503 0.497
+  [org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsActivity#0] 12297.85 0.002 0.026 0.974
+  [com.majed.player.app/com.majed.player.app.activities.MainActivity#0] 3292.18 0.001 0.034 0.588
+  [SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0] 1908.95 0.000 0.997 0.003
+  [com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.home.HomeActivity#0] 1665.87 0.009 0.366 0.613
+  [org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity#0] 1553.98 0.517 0.770 0.225
+  [com.majed.player.app/com.majed.player.app.activities.PlayerActivity#0] 1348.98 0.645 0.836 0.162
+  [InputMethod#0] 73.46 0.392 0.426 0.574
+  [com.majed.player.app/com.majed.player.app.activities.MainActivity#1] 56.25 0.359 0.855 0.145
+  [com.android.tv.settings/com.android.tv.settings.MainSettings#0] 56.20 0.123 0.217 0.759
+  [io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0] 41.53 0.052 0.193 0.807
+  [com.android.tv.settings/com.android.tv.settings.system.development.DevelopmentActivity#0] 40.49 0.024 0.040 0.960
+  [#0] 36.00 0.225 0.474 0.516
+  [org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.AppDialogActivity#0] 20.21 0.627 0.869 0.131
+  [com.majed.player.app/com.majed.player.app.activities.AccountActivity#0] 16.36 0.640 0.856 0.144
+  [com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.dashboard.DashboardHandler#0] 14.51 0.385 0.730 0.270
+  [BootAnimation#0] 14.16 1.000 1.000 0.000
+  [com.majed.player.app/com.majed.player.app.activities.PlayerActivity#1] 6.06 0.725 0.987 0.013
+  [#1] 5.70 0.040 1.000 0.000
+  [ColorFade#0] 5.53 0.000 0.046 0.817
+  [com.majed.player.app/com.majed.player.app.activities.SettingsActivity#0] 5.36 0.815 0.897 0.103
+  [com.android.tv.settings/com.android.tv.settings.connectivity.NetworkActivity#0] 4.23 0.030 0.222 0.778
+  [com.android.tv.settings/com.android.tv.settings.connectivity.WifiConnectionActivity#0] 3.67 0.000 0.031 0.969
+  [com.android.tv.settings/com.android.tv.settings.device.apps.specialaccess.ExternalSourcesActivity#0] 3.45 0.431 0.904 0.096
+  [com.majed.player.app/com.majed.player.app.activities.LoginActivity#0] 2.13 0.323 0.443 0.557
+  [PopupWindow:4b96b92#0] 1.97 0.785 1.000 0.000
+  [com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.entitymenu.EntityMenuActivity#0] 1.80 0.528 1.000 0.000
+  [PopupWindow:ef7c837#0] 1.50 1.000 1.000 0.000
+  [com.majed.player.app/com.majed.player.app.activities.AboutActivity#0] 1.47 0.932 0.932 0.068
+  [com.majed.player.app/com.majed.player.app.activities.AccountActivity#1] 1.45 0.320 0.696 0.304
+  [PopupWindow:32a2a77#0] 1.14 0.931 1.000 0.000
+  [PopupWindow:94234d0#0] 1.12 0.663 1.000 0.000
+  [PopupWindow:948ab9d#0] 1.10 0.689 0.841 0.159
+  [com.android.systemui/com.android.systemui.usb.UsbDebuggingActivity#0] 1.05 0.718 0.718 0.282
+  [com.google.android.packageinstaller/com.android.packageinstaller.InstallStaging#0] 0.99 0.200 1.000 0.000
+  [com.majed.player.app/com.majed.player.app.activities.MainActivity#2] 0.81 0.444 1.000 0.000
+  [PopupWindow:3d727c6#0] 0.73 0.622 1.000 0.000
+  [PopupWindow:c542bef#0] 0.68 0.338 0.732 0.268
+  [com.google.android.packageinstaller/com.android.packageinstaller.InstallInstalling#0] 0.65 1.000 1.000 0.000
+  [PopupWindow:d8c4167#0] 0.53 1.000 1.000 0.000
+  [PopupWindow:eeba9c#0] 0.50 1.000 1.000 0.000
+  [com.google.android.packageinstaller/com.android.packageinstaller.InstallSuccess#0] 0.49 0.269 1.000 0.000
+  [PopupWindow:70ebf83#0] 0.48 0.261 1.000 0.000
+  [com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity#0] 0.47 1.000 1.000 0.000
+  [com.tcl.guard/com.tcl.guard.mainmenu.splashpage.activity.StartActivity#0] 0.43 1.000 1.000 0.000
+  [PopupWindow:ff69497#0] 0.37 0.000 1.000 0.000
+  [com.android.tv.settings/com.android.tv.settings.oemlink.AccessibilitySettingsActivity#0] 0.21 0.000 0.000 1.000
+  [com.android.tv.settings/com.android.tv.settings.system.development.AppPicker#0] 0.20 1.000 1.000 0.000
+  [com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.dashboard.DashboardActivity#0] 0.19 1.000 1.000 0.000
+  [com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.MainActivity#0] 0.12 1.000 1.000 0.000
+
+Visible layers (count = 45)
+GraphicBufferProducers: 3, max 4096
+Composition layers
+* Layer 0xb26c8650 (com.android.systemui.ImageWallpaper#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x05 (SCALE TRANSLATE )
+    33.0000  0.0000  -96.0000
+    0.0000  33.0000  -516.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25c937c, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[2.909091 15.636363 61.090908 48.363636]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=INVALID (0) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xad588050 (Task=9780#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25c7bdc, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 1920.000000 1080.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=INVALID (0) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xad586040 (Task=9781#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25c6ebc, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 1920.000000 1080.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=INVALID (0) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xb02761c0 (Task=9857#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25c007c, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 1920.000000 1080.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=INVALID (0) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xae8f41b0 (Task=9855#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25ccd3c, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 1920.000000 1080.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=INVALID (0) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xaf8da0e0 (Task=10008#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25d0edc, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 1920.000000 1080.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=INVALID (0) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xaf8fa1e0 (Task=10020#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25c103c, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 1920.000000 1080.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=INVALID (0) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xad58e080 (Background for -SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x04 (SCALE )
+    0.4688  0.0000  0.0000
+    0.0000  0.4963  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25c181c, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 4096.000000 2176.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=SOLID_COLOR (3) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xb26d0c90 (SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+      isSecure=false geomUsesSourceCrop=true geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 1920 1080] geomContentCrop=[0 0 3840 2160] geomCrop=[0 0 1920 1080] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25cbadc, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 1920.000000 1080.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=DEVICE (2) 
+      buffer: slot=1 buffer=0xb1901090 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=BT2020_ITU_HLG (302383104) hdr metadata types=3 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xb26c21a0 (io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+      isSecure=false geomUsesSourceCrop=true geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  0.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 1920 1080] geomContentCrop=[0 0 1920 1080] geomCrop=[0 0 1920 1080] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25cadbc, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 0.000000 1920.000000 1080.000000]       shadowRadius=0.000000 
+      blend=PREMULTIPLIED (2) alpha=1.000000 backgroundBlurRadius=0 
+      type=1 appId=10170 composition type=DEVICE (2) 
+      buffer: slot=1 buffer=0xb1903df0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=false hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+* Layer 0xae8d20a0 (Surface(name=967260a InputMethod)/@0xfc364f1 - animation-leash#0)
+      isSecure=false geomUsesSourceCrop=false geomBufferUsesDisplayInverseTransform=false geomLayerTransform 0x00000000 (ROT_0 ) 0x01 (TRANSLATE )
+    1.0000  0.0000  0.0000
+    0.0000  1.0000  617.0000
+    0.0000  0.0000  1.0000
+
+      geomBufferSize=[0 0 -1 -1] geomContentCrop=[0 0 -1 -1] geomCrop=[0 0 -1 -1] geomBufferTransform=0 
+        Region transparentRegionHint (this=0xb25cf49c, count=1)
+    [  0,   0,   0,   0]
+      geomLayerBounds=[0.000000 -617.000000 1920.000000 463.000000]       shadowRadius=0.000000 
+      blend=NONE (1) alpha=1.000000 backgroundBlurRadius=0 
+      type=0 appId=0 composition type=INVALID (0) 
+      buffer: slot=-1 buffer=0x0 
+      sideband stream=0x0 
+      color=[0.000000 0.000000 0.000000] 
+      isOpaque=true hasProtectedContent=false isColorspaceAgnostic=false dataspace=UNKNOWN (0) hdr metadata types=0 colorTransform=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]
+Displays (1 entries)
++ DisplayDevice{0, internal, primary, "Internal display"}
+   powerMode=On (2), activeConfig=0,    Composition Display State: ["Internal display"]
+   isVirtual=false hwcId=0 
+   isEnabled=true isSecure=true usesClientComposition=true usesDeviceComposition=true flipClientTarget=false reusedClientComposition=true layerStack=0 layerStackInternal=true 
+   transform 0x00000000 (ROT_0 ) 0x00 (IDENTITY )
+    1.0000  0.0000  -0.0000
+    0.0000  1.0000  -0.0000
+    0.0000  0.0000  1.0000
+
+   bounds=[0 0 1920 1080] frame=[0 0 1920 1080] viewport=[0 0 1920 1080] sourceClip=[0 0 1920 1080] destinationClip=[0 0 1920 1080] needsFiltering=false 
+   colorMode=NATIVE (0) renderIntent=COLORIMETRIC (0) dataspace=UNKNOWN (0) colorTransformMatrix=[[1.000,0.000,0.000,0.000][0.000,1.000,0.000,0.000][0.000,0.000,1.000,0.000][0.000,0.000,0.000,1.000]]target dataspace=UNKNOWN (0) 
+   Composition Display Color State:
+   HWC Support: wideColorGamut=false hdr10plus=true hdr10=true hlg=true dv=true metadata=0 
+   Composition RenderSurface State:
+   size=[1920 1080] ANativeWindow=0xb1c84ba8 (format 1) flips=15028917 
+  FramebufferSurface: dataspace: Default(0)
+   mAbandoned=0
+   - BufferQueue mMaxAcquiredBufferCount=2 mMaxDequeuedBufferCount=1
+     mDequeueBufferCannotBlock=0 mAsyncMode=0
+     mQueueBufferCanDrop=0 mLegacyBufferDrop=1
+     default-size=[1920x1080] default-format=1      transform-hint=00 frame-counter=15028816
+     mTransformHintInUse=00 mAutoPrerotation=0
+   FIFO(0):
+   (mConsumerName=FramebufferSurface, mConnectedApi=1, mConsumerUsageBits=6656, mId=15900000000, producer=[298:???], consumer=[345:/system/bin/surfaceflinger])
+   Slots:
+    >[02:0xb19006f0] state=ACQUIRED 0xb3d030a0 frame=15028816 [1920x1080:   0,  1]
+     [01:0xb1900c70] state=FREE     0xb3d01f90 frame=15028814 [1920x1080:   0,  1]
+     [00:0xb1900b10] state=FREE     0xb3d01a50 frame=15028815 [1920x1080:   0,  1]
+
+   2 Layers
+  - Output Layer 0xb2709b00(SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+        Region visibleRegion (this=0xb2709b10, count=1)
+    [  0,   0, 1920, 1080]
+        Region visibleNonTransparentRegion (this=0xb2709b64, count=1)
+    [  0,   0, 1920, 1080]
+        Region coveredRegion (this=0xb2709bb8, count=1)
+    [  0,   0, 1920, 1080]
+        Region output visibleRegion (this=0xb2709c0c, count=1)
+    [  0,   0, 1920, 1080]
+        Region shadowRegion (this=0xb2709c60, count=1)
+    [  0,   0,   0,   0]
+      forceClientComposition=false clearClientTarget=true displayFrame=[0 0 1920 1080] sourceCrop=[0.000000 0.000000 3840.000000 2160.000000] bufferTransform=0 (0) dataspace=BT2020_ITU_HLG (302383104) z-index=0 
+      hwc: layer=0x08abb40aa8 composition=DEVICE (2) 
+  - Output Layer 0xb27053d0(io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+        Region visibleRegion (this=0xb27053e0, count=1)
+    [  0,   0, 1920, 1080]
+        Region visibleNonTransparentRegion (this=0xb2705434, count=1)
+    [  0,   0, 1920, 1080]
+        Region coveredRegion (this=0xb2705488, count=1)
+    [  0,   0,   0,   0]
+        Region output visibleRegion (this=0xb27054dc, count=1)
+    [  0,   0, 1920, 1080]
+        Region shadowRegion (this=0xb2705530, count=1)
+    [  0,   0,   0,   0]
+      forceClientComposition=false clearClientTarget=false displayFrame=[0 0 1920 1080] sourceCrop=[0.000000 0.000000 1920.000000 1080.000000] bufferTransform=0 (0) dataspace=UNKNOWN (0) z-index=1 
+      hwc: layer=0x08abb41448 composition=CLIENT (1) 
+
+SurfaceFlinger global state:
+EGL implementation : 1.4 Bifrost-"r26p0-01eac0"
+EGL_ANDROID_image_native_buffer EGL_ANDROID_recordable EGL_ANDROID_native_fence_sync EGL_ANDROID_framebuffer_target EGL_ANDROID_image_crop EGL_ANDROID_blob_cache EGL_KHR_partial_update EGL_KHR_mutable_render_buffer EGL_ARM_image_format EGL_KHR_config_attribs EGL_KHR_image EGL_KHR_image_base EGL_KHR_fence_sync EGL_KHR_wait_sync EGL_KHR_gl_colorspace EGL_KHR_get_all_proc_addresses EGL_IMG_context_priority EGL_KHR_no_config_context EGL_EXT_image_dma_buf_import EGL_EXT_pixel_format_float EGL_ARM_pixmap_multisample_discard EGL_ARM_implicit_external_sync EGL_KHR_gl_texture_2D_image EGL_KHR_gl_renderbuffer_image EGL_KHR_create_context EGL_KHR_surfaceless_context EGL_KHR_gl_texture_cubemap_image EGL_EXT_image_gl_colorspace EGL_EXT_create_context_robustness
+GLES: ARM, Mali-G31, OpenGL ES 3.2 v1.r26p0-01eac0.###other-sha0123456789ABCDEF0###
+GL_EXT_debug_marker GL_ARM_rgba8 GL_ARM_mali_shader_binary GL_OES_depth24 GL_OES_depth_texture GL_OES_depth_texture_cube_map GL_OES_packed_depth_stencil GL_OES_rgb8_rgba8 GL_EXT_read_format_bgra GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_standard_derivatives GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_EGL_image_external_essl3 GL_OES_EGL_sync GL_OES_texture_npot GL_OES_vertex_half_float GL_OES_required_internalformat GL_OES_vertex_array_object GL_OES_mapbuffer GL_EXT_texture_format_BGRA8888 GL_EXT_texture_rg GL_EXT_texture_type_2_10_10_10_REV GL_OES_fbo_render_mipmap GL_OES_element_index_uint GL_EXT_shadow_samplers GL_OES_texture_compression_astc GL_KHR_texture_compression_astc_ldr GL_KHR_texture_compression_astc_hdr GL_KHR_texture_compression_astc_sliced_3d GL_EXT_texture_compression_astc_decode_mode GL_EXT_texture_compression_astc_decode_mode_rgb9e5 GL_KHR_debug GL_EXT_occlusion_query_boolean GL_EXT_disjoint_timer_query GL_EXT_blend_minmax GL_EXT_discard_framebuffer GL_OES_get_program_binary GL_OES_texture_3D GL_EXT_texture_storage GL_EXT_multisampled_render_to_texture GL_EXT_multisampled_render_to_texture2 GL_OES_surfaceless_context GL_OES_texture_stencil8 GL_EXT_shader_pixel_local_storage GL_ARM_shader_framebuffer_fetch GL_ARM_shader_framebuffer_fetch_depth_stencil GL_ARM_mali_program_binary GL_EXT_sRGB GL_EXT_sRGB_write_control GL_EXT_texture_sRGB_decode GL_EXT_texture_sRGB_R8 GL_EXT_texture_sRGB_RG8 GL_KHR_blend_equation_advanced GL_KHR_blend_equation_advanced_coherent GL_OES_texture_storage_multisample_2d_array GL_OES_shader_image_atomic GL_EXT_robustness GL_EXT_draw_buffers_indexed GL_OES_draw_buffers_indexed GL_EXT_texture_border_clamp GL_OES_texture_border_clamp GL_EXT_texture_cube_map_array GL_OES_texture_cube_map_array GL_OES_sample_variables GL_OES_sample_shading GL_OES_shader_multisample_interpolation GL_EXT_shader_io_blocks GL_OES_shader_io_blocks GL_EXT_tessellation_shader GL_OES_tessellation_shader GL_EXT_primitive_bounding_box GL_OES_primitive_bounding_box GL_EXT_geometry_shader GL_OES_geometry_shader GL_ANDROID_extension_pack_es31a GL_EXT_gpu_shader5 GL_OES_gpu_shader5 GL_EXT_texture_buffer GL_OES_texture_buffer GL_EXT_copy_image GL_OES_copy_image GL_EXT_shader_non_constant_global_initializers GL_EXT_color_buffer_half_float GL_EXT_color_buffer_float GL_EXT_YUV_target GL_OVR_multiview GL_OVR_multiview2 GL_OVR_multiview_multisampled_render_to_texture GL_KHR_robustness GL_KHR_robust_buffer_access_behavior GL_EXT_draw_elements_base_vertex GL_OES_draw_elements_base_vertex GL_EXT_protected_textures GL_EXT_buffer_storage GL_EXT_external_buffer GL_EXT_EGL_image_array GL_ARM_texture_unnormalized_coordinates GL_RTK_V0009 
+RenderEngine supports protected context: 0
+RenderEngine is in protected context: 0
+RenderEngine program cache size for unprotected context: 48
+RenderEngine program cache size for protected context: 0
+RenderEngine last dataspace conversion: (Default) to (Default)
+RenderEngine image cache size: 15
+Dumping buffer ids...
+0x15900022a63
+0x15900022a62
+0x15900022a61
+0x15900022a60
+0x15900022a5e
+0x15900022a5c
+0x15900022a5b
+0x15900022a5a
+0x159000226f8
+0x15900022a5f
+0x159000226f7
+0x15900022a5d
+0x159000226f6
+0x159000226ec
+0x1590000669e
+RenderEngine framebuffer image cache size: 3
+Dumping buffer ids...
+0x15900000003
+0x15900000002
+0x15900000001
+  Region undefinedRegion (this=0xb3cc4348, count=1)
+    [  0,   0,   0,   0]
+  orientation=ROTATION_0, isPoweredOn=1
+  transaction-flags         : 00000000
+  gpu_to_cpu_unsupported    : 0
+  refresh-rate              : 50.000000 fps
+  x-dpi                     : 40.337002
+  y-dpi                     : 40.341000
+  transaction time: 0.000000 us
+Tracing state: disabled
+  number of entries: 0 (0.00MB / 0.00MB)
+
+Display 0 HWC layers:
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Layer name
+           Z |  Window Type |  Comp Type |  Transform |   Disp Frame (LTRB) |          Source Crop (LTRB) |     Frame Rate (Explicit) [Focused]
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+  rel     -2 |            0 |     DEVICE |          0 |    0    0 1920 1080 |    0.0    0.0 3840.0 2160.0 |                              [*]
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+ io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+  rel      0 |            1 |     CLIENT |          0 |    0    0 1920 1080 |    0.0    0.0 1920.0 1080.0 |                              [*]
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+h/w composer state:
+  h/w composer enabled
+================================================================
+External Video Composer: 
+ max layers: 1
+ VSC[0]: type = dvo(2), layer=0xabb40aa8
+   z-order: 0x0
+   vsc: connected
+   dvo-port: 0
+   resource-id: 490
+   last-key-id: 0x9e7313b
+   input-region: [0, 0, 3840, 2160]
+   output-region: [0, 0, 1920, 1080]
+================================================================
+GraphicBufferAllocator buffers:
+0xb3d00010: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d00400:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d00d30: unknown     | 1920 (   0) x 1080 |    1 |        1 | 0x40000000000b00 | io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d00e80:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d00fd0: unknown     |   64 (   0) x   64 |    1 |       2B | 0x40000000000b00 | com.android.systemui.ImageWallpaper#0
+0xb3d01510:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d01660: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d01a50: unknown     | 1920 (   0) x 1080 |    1 |        1 | 0x1a00 | FramebufferSurface
+0xb3d01f90: unknown     | 1920 (   0) x 1080 |    1 |        1 | 0x1a00 | FramebufferSurface
+0xb3d02380: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d024d0: unknown     | 1920 (   0) x 1080 |    1 |        1 | 0x40000000000b00 | io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d02620:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d02cb0: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d02e00:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d030a0: unknown     | 1920 (   0) x 1080 |    1 |        1 | 0x1a00 | FramebufferSurface
+0xb3d03340: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d03730: unknown     |   64 (   0) x   64 |    1 |       2B | 0x40000000000b00 | com.android.systemui.ImageWallpaper#0
+0xb3d039d0: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d03b20:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d03c70: unknown     |    1 (   0) x    1 |    1 |        1 | 0x300 | placeholder
+0xb3d04060: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d041b0: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d04450:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d045a0: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d05020: unknown     | 1146 (   0) x  644 |    1 |        1 | 0x40000000000b00 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d06bb0:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d07e10: unknown     | 1920 (   0) x 1080 |    1 |        1 | 0x40000000000b00 | io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d08350: unknown     | 4096 (  64) x 2176 |    1 |       23 | 0x10400930 | SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+0xb3d084a0:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d085f0:    0.25 KiB |    4 (  16) x    4 |    1 |        5 | 0x130 | AHardwareBuffer pid [345]
+0xb3d08dd0: unknown     | 1920 (   0) x 1080 |    1 |        1 | 0x40000000000b00 | io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+Total allocated by GraphicBufferAllocator (estimate): 2.50 KB
+Imported gralloc buffers:
++ name:AHardwareBuffer pid [345], id:1275605297700, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:AHardwareBuffer pid [345], id:1275605297698, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:AHardwareBuffer pid [345], id:1275605297697, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:AHardwareBuffer pid [345], id:1275605297696, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:AHardwareBuffer pid [345], id:1275605297694, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:AHardwareBuffer pid [345], id:1275605297693, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:AHardwareBuffer pid [345], id:1275605297692, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297690, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297689, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297687, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297686, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297684, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297683, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297682, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297688, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297681, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297561, size:3e+03KiB, w/h:1146x644, usage: 0x40000000000b00, req fmt:1, fourcc/mod:875708993/576460752303423602, compressed: true
+	planes: R/G/B/A:	 w/h:1152x656, stride:4608 bytes, size:3070976
++ name:AHardwareBuffer pid [345], id:1275605297695, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297479, size:8.3e+03KiB, w/h:1920x1080, usage: 0xb00, req fmt:1, fourcc/mod:875708993/576460752303423602, compressed: true
+	planes: R/G/B/A:	 w/h:1920x1088, stride:7680 bytes, size:8486912
++ name:io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297477, size:8.3e+03KiB, w/h:1920x1080, usage: 0xb00, req fmt:1, fourcc/mod:875708993/576460752303423602, compressed: true
+	planes: R/G/B/A:	 w/h:1920x1088, stride:7680 bytes, size:8486912
++ name:com.android.systemui.ImageWallpaper#0, id:1275605288846, size:17KiB, w/h:64x64, usage: 0x40000000000b00, req fmt:43, fourcc/mod:808665665/576460752303423602, compressed: true
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:17408
++ name:AHardwareBuffer pid [345], id:1275605297699, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:, id:0, size:8.3e+03KiB, w/h:1920x1080, usage: 0x1a00, req fmt:1, fourcc/mod:875708993/576460752303423538, compressed: true
+	planes: R/G/B/A:	 w/h:1920x1080, stride:7680 bytes, size:8486912
++ name:io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297478, size:8.3e+03KiB, w/h:1920x1080, usage: 0xb00, req fmt:1, fourcc/mod:875708993/576460752303423602, compressed: true
+	planes: R/G/B/A:	 w/h:1920x1088, stride:7680 bytes, size:8486912
++ name:, id:0, size:8.3e+03KiB, w/h:1920x1080, usage: 0x1a00, req fmt:1, fourcc/mod:875708993/576460752303423538, compressed: true
+	planes: R/G/B/A:	 w/h:1920x1080, stride:7680 bytes, size:-8486912
++ name:placeholder, id:1275605286915, size:68KiB, w/h:1x1, usage: 0x300, req fmt:1, fourcc/mod:875708993/576460752303423825, compressed: true
+	planes: R/G/B/A:	 w/h:128x128, stride:512 bytes, size:69632
++ name:SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297685, size:16KiB, w/h:64x64, usage: 0x10400930, req fmt:1, fourcc/mod:875708993/0, compressed: false
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:16384
++ name:io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0, id:1275605297501, size:8.3e+03KiB, w/h:1920x1080, usage: 0xb00, req fmt:1, fourcc/mod:875708993/576460752303423602, compressed: true
+	planes: R/G/B/A:	 w/h:1920x1088, stride:7680 bytes, size:8486912
++ name:com.android.systemui.ImageWallpaper#0, id:1275605286924, size:17KiB, w/h:64x64, usage: 0x40000000000b00, req fmt:43, fourcc/mod:808665665/576460752303423602, compressed: true
+	planes: R/G/B/A:	 w/h:64x64, stride:256 bytes, size:17408
++ name:AHardwareBuffer pid [345], id:1275605297691, size:0.25KiB, w/h:4x4, usage: 0x130, req fmt:5, fourcc/mod:875713089/0, compressed: false
+	planes: B/G/R/A:	 w/h:4x4, stride:64 bytes, size:256
++ name:, id:0, size:8.3e+03KiB, w/h:1920x1080, usage: 0x1a00, req fmt:1, fourcc/mod:875708993/576460752303423538, compressed: true
+	planes: R/G/B/A:	 w/h:1920x1080, stride:7680 bytes, size:0
+Total imported by gralloc: 6.1e+04KiB
+TimeStats miniDump:
+Number of layers currently being tracked is 0
+Number of layers in the stats pool is 0
+
++ ContainerLayer (Root#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000002, tr=[0.00, 0.00][0.00, 0.00]
+      parent=none
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (mWindowContainers#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Root#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (DisplayArea.Root#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=mWindowContainers#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (Leaf:0:1#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DisplayArea.Root#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (WallpaperWindowToken{e5a8ca7 token=android.os.Binder@80f16a8}#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Leaf:0:1#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (6d6f88f com.android.systemui.ImageWallpaper#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=WallpaperWindowToken{e5a8ca7 token=android.os.Binder@80f16a8}#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ BufferQueueLayer (com.android.systemui.ImageWallpaper#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(-96,-516), size=(  64,  64), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=RGBA_1010102, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000003, tr=[33.00, 0.00][0.00, 33.00]
+      parent=6d6f88f com.android.systemui.ImageWallpaper#0
+      zOrderRelativeOf=none
+      activeBuffer=[  64x  64:   0,RGBA_1010102], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={windowType:2013, ownerUID:10077}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (Leaf:2:2#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        1, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DisplayArea.Root#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (DefaultTaskDisplayArea#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        2, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DisplayArea.Root#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ EffectLayer (Task=9780#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={taskId:9780}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ EffectLayer (Task=9781#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Task=9780#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={taskId:9781}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (d0b2df6 ActivityRecordInputSink com.google.android.apps.tv.launcherx/.home.HomeActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=-2147483648, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{807b5f7 u0 com.google.android.apps.tv.launcherx/.home.HomeActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (ActivityRecord{807b5f7 u0 com.google.android.apps.tv.launcherx/.home.HomeActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000001, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Task=9781#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (4dfb1b7 com.google.android.apps.tv.launcherx/com.google.android.apps.tv.launcherx.home.HomeActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{807b5f7 u0 com.google.android.apps.tv.launcherx/.home.HomeActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (homeAnimationLayer#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        1, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (splitScreenDividerAnchor#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        2, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (animationLayer#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        3, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ EffectLayer (Task=9857#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        4, pos=(0,0), size=(   0,   0), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={taskId:9857}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (b67d30b ActivityRecordInputSink com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=-2147483648, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{30465e8 u0 com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.MainActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (ActivityRecord{30465e8 u0 com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000001, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Task=9857#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ EffectLayer (Task=9855#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        5, pos=(0,0), size=(   0,   0), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={taskId:9855}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (2c94633 ActivityRecordInputSink com.tcl.guard/.mainmenu.splashpage.activity.StartActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=-2147483648, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{1889df0 u0 com.tcl.guard/.mainmenu.splashpage.activity.StartActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (ActivityRecord{1889df0 u0 com.tcl.guard/.mainmenu.splashpage.activity.StartActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000001, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Task=9855#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ EffectLayer (Task=10008#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        6, pos=(0,0), size=(   0,   0), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={taskId:10008}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (1f1237 ActivityRecordInputSink org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=-2147483648, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{251b3a4 u0 org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (ActivityRecord{251b3a4 u0 org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000001, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Task=10008#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ EffectLayer (Task=10020#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        7, pos=(0,0), size=(   0,   0), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={taskId:10020}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (89a892f ActivityRecordInputSink io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=-2147483648, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{8f2eb3c u0 io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (ActivityRecord{8f2eb3c u0 io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Task=10020#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (a1ca93 io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{8f2eb3c u0 io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ EffectLayer (Background for -SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=-2147483648, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000002, tr=[0.47, 0.00][0.00, 0.50]
+      parent=SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      zOrderRelativeOf=io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ BufferQueueLayer (SurfaceView - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=1)
+    [  0,   0, 1920, 1080]
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=       -2, pos=(0,0), size=(1920,1080), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=BT2020 STD-B67 Limited range, defaultPixelFormat=Unknown 0x000023, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000002, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Bounds for - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      zOrderRelativeOf=io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      activeBuffer=[4096x2176:  64,Unknown 0x000023], tr=[0.00, 0.00][0.00, 0.00] queued-frames=1, mRefreshPending=1, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ BufferQueueLayer (io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=1)
+    [  0,   0, 1920, 1080]
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(1920,1080), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=0, dataspace=Default, defaultPixelFormat=RGBA_8888, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=a1ca93 io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[1920x1080:   0,RGBA_8888], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={windowType:1, ownerUID:10170}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (Bounds for - io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (ImeContainer#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        1, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{8f2eb3c u0 io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      zOrderRelativeOf=a1ca93 io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity#0
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (WindowToken{1756aec android.os.Binder@57d799f}#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ImeContainer#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ EffectLayer (Surface(name=967260a InputMethod)/@0xfc364f1 - animation-leash#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,617), size=(   0,   0), crop=[  0,   0,   0,   0], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000001, tr=[0.00, 0.00][0.00, 0.00]
+      parent=WindowToken{1756aec android.os.Binder@57d799f}#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (967260a InputMethod#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,617), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Surface(name=967260a InputMethod)/@0xfc364f1 - animation-leash#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (boostedAnimationLayer#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        8, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DefaultTaskDisplayArea#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (Leaf:3:14#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        3, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DisplayArea.Root#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (Leaf:17:34#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        5, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=DisplayArea.Root#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ ContainerLayer (mOverlayContainers#0)
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        1, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Root#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0, mRefreshPending=0, metadata={}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
+
+Offscreen Layers:
+Layer Surface(name=967260a InputMethod)/@0xfc364f1 - animation-leash#1 (EffectLayer) pid:722 uid:1000
+Layer Surface(name=967260a InputMethod)/@0xfc364f1 - animation-leash#1 (EffectLayer) pid:722 uid:1000
+Layer Surface(name=967260a InputMethod)/@0xfc364f1 - animation-leash#0 (EffectLayer) pid:722 uid:1000
