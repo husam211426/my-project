@@ -1,0 +1,820 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <block type="component_event" id="HATswR@t,BW!B(|O*Qfg" x="-1730" y="-1670">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_Opt_Send" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_Opt_Send</field>
+    <statement name="DO">
+      <block type="component_set_get" id="gd+nQ3eA0O-mJOM.W@[u">
+        <mutation component_type="VerticalArrangement" set_or_get="set" property_name="Visible" is_generic="false" instance_name="Dialog_Box"></mutation>
+        <field name="COMPONENT_SELECTOR">Dialog_Box</field>
+        <field name="PROP">Visible</field>
+        <value name="VALUE">
+          <block type="logic_boolean" id="@kDq3-7SY:(@SuW;fbK]">
+            <field name="BOOL">FALSE</field>
+          </block>
+        </value>
+        <next>
+          <block type="component_method" id="RS}02zW@yMe#n8R|o:(O">
+            <mutation component_type="TinyDB" method_name="StoreValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+            <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+            <value name="ARG0">
+              <block type="text" id="V{I}#ChKUA#+Ny2+8hrV">
+                <field name="TEXT">Load_History</field>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="lists_select_item" id="Ip|wEb_UPB*!rIv#-9$h">
+                <value name="LIST">
+                  <block type="lexical_variable_get" id="|IcKZay|#j-t:L]XTWML">
+                    <field name="VAR">global Raw_History</field>
+                  </block>
+                </value>
+                <value name="NUM">
+                  <block type="component_set_get" id="5VAp{$gT_7gTYWQb8s{V">
+                    <mutation component_type="ListView" set_or_get="get" property_name="SelectionIndex" is_generic="false" instance_name="ListView_History"></mutation>
+                    <field name="COMPONENT_SELECTOR">ListView_History</field>
+                    <field name="PROP">SelectionIndex</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="controls_openAnotherScreen" id="d~7;nN[kEMXPu8DJ8pNj">
+                <value name="SCREEN">
+                  <block type="helpers_screen_names" id="_(MZ_]Y`nc_kbz{5*!_/">
+                    <field name="SCREEN">Calculate</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="*J$I=[2|`:=hwSH4F53E" x="-1730" y="-1430">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_Opt_Show" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_Opt_Show</field>
+    <statement name="DO">
+      <block type="component_set_get" id=")KXV{I}J5Qevt#0Kx+`n">
+        <mutation component_type="VerticalArrangement" set_or_get="set" property_name="Visible" is_generic="false" instance_name="Dialog_Box"></mutation>
+        <field name="COMPONENT_SELECTOR">Dialog_Box</field>
+        <field name="PROP">Visible</field>
+        <value name="VALUE">
+          <block type="logic_boolean" id="r;@U;d1[=Ff`I9{d8x-G">
+            <field name="BOOL">FALSE</field>
+          </block>
+        </value>
+        <next>
+          <block type="local_declaration_statement" id="5bxYE;+?@Z6C$:=rZzaW">
+            <mutation>
+              <localname name="rec"></localname>
+            </mutation>
+            <field name="VAR0">rec</field>
+            <value name="DECL0">
+              <block type="lists_select_item" id="BZQZ.2j#TPb8FYb%d1F:">
+                <value name="LIST">
+                  <block type="lexical_variable_get" id=":V2SMWc:{R0aZ~8N|,s0">
+                    <field name="VAR">global Raw_History</field>
+                  </block>
+                </value>
+                <value name="NUM">
+                  <block type="component_set_get" id="/R#.%6B}ZvfCe*#M:H56">
+                    <mutation component_type="ListView" set_or_get="get" property_name="SelectionIndex" is_generic="false" instance_name="ListView_History"></mutation>
+                    <field name="COMPONENT_SELECTOR">ListView_History</field>
+                    <field name="PROP">SelectionIndex</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="STACK">
+              <block type="component_method" id="wcx5tB[8d*p2yt[.p;C}">
+                <mutation component_type="Notifier" method_name="ShowMessageDialog" is_generic="false" instance_name="Notifier1"></mutation>
+                <field name="COMPONENT_SELECTOR">Notifier1</field>
+                <value name="ARG0">
+                  <block type="text_join" id="Ls~_/e`0d~SV8-6#9s3A">
+                    <mutation items="10"></mutation>
+                    <value name="ADD0">
+                      <block type="text" id="76T1h59B2$]XI6DYRlsx">
+                        <field name="TEXT">القمح: </field>
+                      </block>
+                    </value>
+                    <value name="ADD1">
+                      <block type="math_format_as_decimal" id="oDSLuaWZ2_S-~WGY,6V,">
+                        <value name="NUM">
+                          <block type="lists_select_item" id="05)Q)C~Whq:vA.K4XVQ%">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="rS~0`Z*H}cvB#701|^_/">
+                                <field name="VAR">rec</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="CkPan_N3+_Clcbd/M5?D">
+                                <field name="NUM">3</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="PLACES">
+                          <block type="math_number" id="3]jaTGjc3+sKe]`mPlF+">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="ADD2">
+                      <block type="text" id="4ql..:v6t%w=`v%5Q`$L">
+                        <field name="TEXT">&lt;br&gt;الخشب: </field>
+                      </block>
+                    </value>
+                    <value name="ADD3">
+                      <block type="math_format_as_decimal" id="$G=?%PvkuOY^C-{xM#^*">
+                        <value name="NUM">
+                          <block type="lists_select_item" id="cx,kk-)wUn,wLF4#/H7e">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="1tM^EovM,;TQ7_vVGZHs">
+                                <field name="VAR">rec</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="#gCSha=HaJ$S^.kZ%4f8">
+                                <field name="NUM">4</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="PLACES">
+                          <block type="math_number" id="s`h{=T+AL/oL.Nc6`D=%">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="ADD4">
+                      <block type="text" id="aQD?|o,$!9_RtzMlv;N:">
+                        <field name="TEXT">&lt;br&gt;الحجر: </field>
+                      </block>
+                    </value>
+                    <value name="ADD5">
+                      <block type="math_format_as_decimal" id="M8:0!TDpi8([mnv.x@T3">
+                        <value name="NUM">
+                          <block type="lists_select_item" id="Y(u(QHMSE#fw@LzGidSC">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="_oIBFI.9A3U_y)i$H*+9">
+                                <field name="VAR">rec</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="@q=u1)__@91Sa4U`-|Dn">
+                                <field name="NUM">5</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="PLACES">
+                          <block type="math_number" id="B|Ec_bF{(7DuG;lung)=">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="ADD6">
+                      <block type="text" id="resJJS)M61YzZ|;71=/t">
+                        <field name="TEXT">&lt;br&gt;الحديد: </field>
+                      </block>
+                    </value>
+                    <value name="ADD7">
+                      <block type="math_format_as_decimal" id="4(%_hG:pYB7wGdl:%5oj">
+                        <value name="NUM">
+                          <block type="lists_select_item" id="s}@RiAHI/E`RXnBaDFwg">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="=L=K4`(;,31PU);c/8E]">
+                                <field name="VAR">rec</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="SP,3XgC*{9mYxQ=+93kh">
+                                <field name="NUM">6</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="PLACES">
+                          <block type="math_number" id="6e`RR71K.~OMM]a)T:5;">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="ADD8">
+                      <block type="text" id="j|pnB]A-;dnd5wF+Pf_L">
+                        <field name="TEXT">&lt;br&gt;الوقت بالدقائق: </field>
+                      </block>
+                    </value>
+                    <value name="ADD9">
+                      <block type="math_format_as_decimal" id="STn!x5|az=iWe*.3TVoJ">
+                        <value name="NUM">
+                          <block type="lists_select_item" id="80%kO|NaOqG%qomM^dk4">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="KcQKRh[.1F;VM|+G2a9(">
+                                <field name="VAR">rec</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="n_+_:93KT1[/$cfx~P7M">
+                                <field name="NUM">9</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="PLACES">
+                          <block type="math_number" id="}qtnslM?n#;xls/+Y`eC">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="lists_select_item" id="}7(9IvnLHUg*=w?o=JPP">
+                    <value name="LIST">
+                      <block type="lexical_variable_get" id="w9UHaK4A=Ab~Dq4mQ1L6">
+                        <field name="VAR">rec</field>
+                      </block>
+                    </value>
+                    <value name="NUM">
+                      <block type="math_number" id="k^x*5!8fe,+-msEmL8)H">
+                        <field name="NUM">2</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ARG2">
+                  <block type="text" id="]Fc`y5h?1NPaUyAk0Y#R">
+                    <field name="TEXT">إغلاق</field>
+                  </block>
+                </value>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="_^*.s$VsO[mQZneqKRFt" x="-1730" y="-510">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_Opt_Cancel" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_Opt_Cancel</field>
+    <statement name="DO">
+      <block type="component_set_get" id="quE)Y;ULS~2NQXSEc7%1">
+        <mutation component_type="VerticalArrangement" set_or_get="set" property_name="Visible" is_generic="false" instance_name="Dialog_Box"></mutation>
+        <field name="COMPONENT_SELECTOR">Dialog_Box</field>
+        <field name="PROP">Visible</field>
+        <value name="VALUE">
+          <block type="logic_boolean" id="JB3+FoTbrhi~3i^h$Ciq">
+            <field name="BOOL">FALSE</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="u)JtH$dRAXKiSd.Aw~To" x="-1730" y="-430">
+    <mutation component_type="ListView" is_generic="false" instance_name="ListView_History" event_name="AfterPicking"></mutation>
+    <field name="COMPONENT_SELECTOR">ListView_History</field>
+    <statement name="DO">
+      <block type="component_set_get" id="cl]e|C3YsS#{J?/`IJf9">
+        <mutation component_type="VerticalArrangement" set_or_get="set" property_name="Visible" is_generic="false" instance_name="Dialog_Box"></mutation>
+        <field name="COMPONENT_SELECTOR">Dialog_Box</field>
+        <field name="PROP">Visible</field>
+        <value name="VALUE">
+          <block type="logic_boolean" id="rNlqelZ[_HBi,$jQ^LGW">
+            <field name="BOOL">TRUE</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="%tAm6g(=}Iebwto|Q@e." x="210" y="-530">
+    <mutation component_type="Form" is_generic="false" instance_name="History" event_name="Initialize"></mutation>
+    <field name="COMPONENT_SELECTOR">History</field>
+    <statement name="DO">
+      <block type="lexical_variable_set" id="I)P/n%IUJLUvVXs{j_up">
+        <field name="VAR">global Raw_History</field>
+        <value name="VALUE">
+          <block type="component_method" id="0/,uAM*Kfcx;v:sys=7;">
+            <mutation component_type="TinyDB" method_name="GetValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+            <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+            <value name="ARG0">
+              <block type="text" id="RuUS*XS2su%LqqD4N3|S">
+                <field name="TEXT">History</field>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="lists_create_with" id="qR`:w#Y3Nb.aLru6!*cJ">
+                <mutation items="0"></mutation>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="lexical_variable_set" id="JcY7E=9*3:X+WXRMW-=b">
+            <field name="VAR">global Display_History</field>
+            <value name="VALUE">
+              <block type="lists_create_with" id="CoVu5XRq,_0a.M]ou-yb">
+                <mutation items="0"></mutation>
+              </block>
+            </value>
+            <next>
+              <block type="controls_forEach" id="h9]D!%bf5GYG+_IWS5LN">
+                <field name="VAR">item</field>
+                <value name="LIST">
+                  <block type="lexical_variable_get" id="?`Qpm_#*Y:=gSI|$YeX=">
+                    <field name="VAR">global Raw_History</field>
+                  </block>
+                </value>
+                <statement name="DO">
+                  <block type="lists_add_items" id="SPFF.Whv`PDTN2/xr5u}">
+                    <mutation items="1"></mutation>
+                    <value name="LIST">
+                      <block type="lexical_variable_get" id="$El[of?maT%4SdH#=3Pc">
+                        <field name="VAR">global Display_History</field>
+                      </block>
+                    </value>
+                    <value name="ITEM0">
+                      <block type="text_join" id="ec]6o*%V[g:-ac/umh;`">
+                        <mutation items="15"></mutation>
+                        <value name="ADD0">
+                          <block type="text" id="!svn8$AqUr#?I2^;~^ks">
+                            <field name="TEXT">التاريخ: </field>
+                          </block>
+                        </value>
+                        <value name="ADD1">
+                          <block type="lists_select_item" id="sn|*@XNTdo0Tmd]0P6fG">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="xOv}D`F@_@/@1~hQ:x$F">
+                                <field name="VAR">item</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="+!X:zpOD]mJn,PiCK=J8">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ADD2">
+                          <block type="text" id="myl4-BjAN(cIdzua1hY2">
+                            <field name="TEXT">&lt;br&gt;</field>
+                          </block>
+                        </value>
+                        <value name="ADD3">
+                          <block type="lists_select_item" id="]+Z%_6}T~RE!BH_-Sc3w">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="k1!C.w~^s_P)jpGfQkNk">
+                                <field name="VAR">item</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="Bd,/dAI2WG2!iDl?KPlT">
+                                <field name="NUM">2</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ADD4">
+                          <block type="text" id="vftza,vUr~BBIfS4m/A|">
+                            <field name="TEXT">|</field>
+                          </block>
+                        </value>
+                        <value name="ADD5">
+                          <block type="procedures_callreturn" id=";xI2m5|D(RF,.O27vNm^" inline="false">
+                            <mutation name="Format_Short">
+                              <arg name="num"></arg>
+                            </mutation>
+                            <field name="PROCNAME">Format_Short</field>
+                            <value name="ARG0">
+                              <block type="lists_select_item" id=".Ff5Y$fTC!tMPOc]Xmcn">
+                                <value name="LIST">
+                                  <block type="lexical_variable_get" id="$*%#i0~SaRU14Yttg?/E">
+                                    <field name="VAR">item</field>
+                                  </block>
+                                </value>
+                                <value name="NUM">
+                                  <block type="math_number" id="$Vr,#8j|n?uAE)-UXGcE">
+                                    <field name="NUM">3</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ADD6">
+                          <block type="text" id="MY$T6GE@RQ0v(G;|xGYK">
+                            <field name="TEXT">|</field>
+                          </block>
+                        </value>
+                        <value name="ADD7">
+                          <block type="procedures_callreturn" id="7vW6u1w`#IgML!d=)0I[" inline="false">
+                            <mutation name="Format_Short">
+                              <arg name="num"></arg>
+                            </mutation>
+                            <field name="PROCNAME">Format_Short</field>
+                            <value name="ARG0">
+                              <block type="lists_select_item" id="5S+wupdL%Fxsv[Mn8{zB">
+                                <value name="LIST">
+                                  <block type="lexical_variable_get" id="lOaqAK8!7EuRU+s2J}1d">
+                                    <field name="VAR">item</field>
+                                  </block>
+                                </value>
+                                <value name="NUM">
+                                  <block type="math_number" id="[gZ|6F|w3dV3GZuOq7sW">
+                                    <field name="NUM">4</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ADD8">
+                          <block type="text" id=")j~L4!%vOGV=X]WE#1DT">
+                            <field name="TEXT">|</field>
+                          </block>
+                        </value>
+                        <value name="ADD9">
+                          <block type="procedures_callreturn" id="%*5~igZ*MtRz-pz5g2ML" inline="false">
+                            <mutation name="Format_Short">
+                              <arg name="num"></arg>
+                            </mutation>
+                            <field name="PROCNAME">Format_Short</field>
+                            <value name="ARG0">
+                              <block type="lists_select_item" id="15ke.?D_L5of.IXUf_Oy">
+                                <value name="LIST">
+                                  <block type="lexical_variable_get" id="RaZ`Kf.Srl}/cDbx!4I)">
+                                    <field name="VAR">item</field>
+                                  </block>
+                                </value>
+                                <value name="NUM">
+                                  <block type="math_number" id="Lfe+7+#s=.9F~Vt0r8GF">
+                                    <field name="NUM">5</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ADD10">
+                          <block type="text" id="[^Fl,oSvTLy]-W+^7(O~">
+                            <field name="TEXT">|</field>
+                          </block>
+                        </value>
+                        <value name="ADD11">
+                          <block type="procedures_callreturn" id="XHI+?-obSle8GAyLj{J}" inline="false">
+                            <mutation name="Format_Short">
+                              <arg name="num"></arg>
+                            </mutation>
+                            <field name="PROCNAME">Format_Short</field>
+                            <value name="ARG0">
+                              <block type="lists_select_item" id="hlm)3_.ln~0STds)yYsw">
+                                <value name="LIST">
+                                  <block type="lexical_variable_get" id="6Q`5lGaTBlOoPa*DJm=l">
+                                    <field name="VAR">item</field>
+                                  </block>
+                                </value>
+                                <value name="NUM">
+                                  <block type="math_number" id="V3w4_G7wNwoeeHQ4D?jV">
+                                    <field name="NUM">6</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ADD12">
+                          <block type="text" id="u:T[YbN;|bsT%OeXHu8X">
+                            <field name="TEXT">|</field>
+                          </block>
+                        </value>
+                        <value name="ADD13">
+                          <block type="lists_select_item" id="Y|:X/U.b{mk:{BuoO#FV">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="1~fx(XHrKnzvfJDXi-5D">
+                                <field name="VAR">item</field>
+                              </block>
+                            </value>
+                            <value name="NUM">
+                              <block type="math_number" id="4u|FvYIC0{|FRoBY)!)N">
+                                <field name="NUM">7</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="ADD14">
+                          <block type="text_join" id="Qq.Ob^-crEmx*PSK/uz}">
+                            <mutation items="2"></mutation>
+                            <value name="ADD0">
+                              <block type="text" id="vk+)9S)KXZj5sK%W@A}.">
+                                <field name="TEXT">&lt;br&gt;الوقت: </field>
+                              </block>
+                            </value>
+                            <value name="ADD1">
+                              <block type="lists_select_item" id="K!N$%n,D`G)/S,!]vkfT">
+                                <value name="LIST">
+                                  <block type="lexical_variable_get" id="-q2o(23OG*zdgC3M_.[%">
+                                    <field name="VAR">item</field>
+                                  </block>
+                                </value>
+                                <value name="NUM">
+                                  <block type="math_number" id="?.fFey/-^of8oNWcmbg#">
+                                    <field name="NUM">8</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </statement>
+                <next>
+                  <block type="component_set_get" id="x5qaOd1VF*?x7ItF.*tl">
+                    <mutation component_type="ListView" set_or_get="set" property_name="Elements" is_generic="false" instance_name="ListView_History"></mutation>
+                    <field name="COMPONENT_SELECTOR">ListView_History</field>
+                    <field name="PROP">Elements</field>
+                    <value name="VALUE">
+                      <block type="lexical_variable_get" id="-*OUcW4f9OPv]PP`AW.-">
+                        <field name="VAR">global Display_History</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="global_declaration" id="#|p8#=r-eKpv+@3VF3+a" x="-450" y="-470">
+    <field name="NAME">Raw_History</field>
+    <value name="VALUE">
+      <block type="lists_create_with" id="D_+KB--u.*472u2r%nXa">
+        <mutation items="0"></mutation>
+      </block>
+    </value>
+  </block>
+  <block type="global_declaration" id="T!MlgQ4s7lSli2L@ahqg" x="-450" y="-430">
+    <field name="NAME">Display_History</field>
+    <value name="VALUE">
+      <block type="lists_create_with" id="nifM6|]Ewja.x`A8o+vj">
+        <mutation items="0"></mutation>
+      </block>
+    </value>
+  </block>
+  <block type="component_event" id="+k=V3rCJv1H,#GEpu3/@" x="-450" y="-86">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_ClearAll" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_ClearAll</field>
+    <statement name="DO">
+      <block type="component_method" id="1oJnBlyO0YZKlOacatvq">
+        <mutation component_type="Notifier" method_name="ShowChooseDialog" is_generic="false" instance_name="Notifier1"></mutation>
+        <field name="COMPONENT_SELECTOR">Notifier1</field>
+        <value name="ARG0">
+          <block type="text" id="J3f2~gS9qX%tF#{BN{Ae">
+            <field name="TEXT">هل تريد مسح جميع السجلات نهائياً؟</field>
+          </block>
+        </value>
+        <value name="ARG1">
+          <block type="text" id="BUFVGsP4VjclgT543^_4">
+            <field name="TEXT">تأكيد الحذف</field>
+          </block>
+        </value>
+        <value name="ARG2">
+          <block type="text" id="eeU?k~R-/*$^$,Il}^Im">
+            <field name="TEXT">نعم</field>
+          </block>
+        </value>
+        <value name="ARG3">
+          <block type="text" id="vA=/hCSV!K`?4XCl;W62">
+            <field name="TEXT">لا</field>
+          </block>
+        </value>
+        <value name="ARG4">
+          <block type="logic_false" id="%gAy@o^{+%UvrytOJ8-Z">
+            <field name="BOOL">FALSE</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <block type="controls_openAnotherScreen" id="w8yn%WHD/v|D^(lMT2:z" x="0" y="0"></block>
+  <block type="helpers_screen_names" id="dh_D.-6h~hTg`$$mp+Qi" x="0" y="0"></block>
+  <block type="controls_openAnotherScreen" id="=WS/I0-QE-ivx?0Zm_U{" x="0" y="0"></block>
+  <block type="helpers_screen_names" id="|[-FJ20+[HgtE?L4).n9" x="0" y="0"></block>
+  <block type="controls_openAnotherScreen" id="G8fGctMDY):p%]Sujr$4" x="0" y="0"></block>
+  <block type="helpers_screen_names" id="B)Ao}Ha,ynEbi`7cg:Zr" x="0" y="0"></block>
+  <block type="controls_openAnotherScreen" id="tbpX}7Eq7*bzMRa0)jlE" x="0" y="0"></block>
+  <block type="helpers_screen_names" id=",PM,~AUoxm1R$kV?FQ1:" x="0" y="0"></block>
+  <block type="controls_openAnotherScreen" id="BMsBi]GVc$s4Z[8@3K^4" x="0" y="0"></block>
+  <block type="helpers_screen_names" id="+:p;r5j+hAvuybw/VwTU" x="0" y="0"></block>
+  <block type="controls_openAnotherScreen" id="do^I2G%9{(m)=+)XFf2@" x="0" y="0"></block>
+  <block type="helpers_screen_names" id="UqAMtf!FA?ci*@f[cThC" x="0" y="0"></block>
+  <block type="controls_openAnotherScreen" id="xqEG/tF0u=obHif5H}tp" x="0" y="0"></block>
+  <block type="helpers_screen_names" id="[3tAszovJSI4Vjcn`}Uo" x="0" y="0"></block>
+  <block type="component_event" id="va=Xkmv5dFS|c|2,k}PE" x="-1730" y="350">
+    <mutation component_type="Notifier" is_generic="false" instance_name="Notifier1" event_name="AfterChoosing"></mutation>
+    <field name="COMPONENT_SELECTOR">Notifier1</field>
+    <statement name="DO">
+      <block type="controls_if" id="XT7e%4V!W1Wk$v8wCOI2">
+        <value name="IF0">
+          <block type="logic_compare" id="-Zo)bn(@hfm/R(|EIfl=">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="lexical_variable_get" id="(rx;VK-*}Zv,q%m-mT7V">
+                <mutation>
+                  <eventparam name="choice"></eventparam>
+                </mutation>
+                <field name="VAR">choice</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="text" id=",xUX6kS;Dst(U@56B/$y">
+                <field name="TEXT">نعم</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="component_method" id="SHuRasa9Tw_yH92V#Xpt">
+            <mutation component_type="TinyDB" method_name="StoreValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+            <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+            <value name="ARG0">
+              <block type="text" id="v!b(_y%|`$[17Va0:1Pi">
+                <field name="TEXT">History</field>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="lists_create_with" id="W-lOZ#@N`[yh.L~^iIR,">
+                <mutation items="0"></mutation>
+              </block>
+            </value>
+            <next>
+              <block type="lexical_variable_set" id="kbvN!]lbRp.TZn(6[tZ|">
+                <field name="VAR">global Raw_History</field>
+                <value name="VALUE">
+                  <block type="lists_create_with" id="PeTM-tdk@e^jvjC%-N$P">
+                    <mutation items="0"></mutation>
+                  </block>
+                </value>
+                <next>
+                  <block type="lexical_variable_set" id="45*%?=Zy|,?r-L`v,tEX">
+                    <field name="VAR">global Display_History</field>
+                    <value name="VALUE">
+                      <block type="lists_create_with" id="oSB(w9jgoRhyTpfPF!.X">
+                        <mutation items="0"></mutation>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="component_set_get" id="!T^_2.n1$!Yh[utor}x!">
+                        <mutation component_type="ListView" set_or_get="set" property_name="Elements" is_generic="false" instance_name="ListView_History"></mutation>
+                        <field name="COMPONENT_SELECTOR">ListView_History</field>
+                        <field name="PROP">Elements</field>
+                        <value name="VALUE">
+                          <block type="lists_create_with" id="QvnWrChjs^[W]oD)2Y.5">
+                            <mutation items="0"></mutation>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="@[~-iAeiv:-Yc)s={6tK" x="-450" y="370">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_Back4" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_Back4</field>
+    <statement name="DO">
+      <block type="controls_closeScreen" id="8(G~od=Ag^xzA9Vsz)WQ"></block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="L]%.~.9nJ{(KhA@C#oOW" x="-450" y="450">
+    <mutation>
+      <arg name="num"></arg>
+    </mutation>
+    <field name="NAME">Format_Short</field>
+    <field name="VAR0">num</field>
+    <value name="RETURN">
+      <block type="controls_choose" id="_|UfWyECVrW:rE0ngK!k">
+        <value name="TEST">
+          <block type="math_compare" id="Q`G5akn]0HSLz:Ch%I[h">
+            <field name="OP">GTE</field>
+            <value name="A">
+              <block type="lexical_variable_get" id="uo@f,;1r%22~~A3ro$|[">
+                <field name="VAR">num</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id=":oXMmIn#c.8[SUg`[4RR">
+                <field name="NUM">1000000</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <value name="THENRETURN">
+          <block type="text_join" id="g:G83(oa2tdYsFfA7^!1">
+            <mutation items="2"></mutation>
+            <value name="ADD0">
+              <block type="math_format_as_decimal" id="CP?))vY%$b/==V=},61L">
+                <value name="NUM">
+                  <block type="math_division" id=":$/J7OzVQ7yr,+Yan~i}">
+                    <value name="A">
+                      <block type="lexical_variable_get" id="YvT]/rx,:%5ZzfXJ1kqn">
+                        <field name="VAR">num</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_number" id="6PhRK#lbtpWK2i:/`Moc">
+                        <field name="NUM">1000000</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="PLACES">
+                  <block type="math_number" id="OM6?H(#*$T90?_rQI}yb">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ADD1">
+              <block type="text" id="#C%7Xje(jN|ws{]d54)X">
+                <field name="TEXT">M</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <value name="ELSERETURN">
+          <block type="controls_choose" id="qqi`!iFe*Cr,/vDRs]_{">
+            <value name="TEST">
+              <block type="math_compare" id="%:f.s!LiDc8h+/t#miN2">
+                <field name="OP">GTE</field>
+                <value name="A">
+                  <block type="lexical_variable_get" id="S8Qdv(jj?+BSS-I*ox-+">
+                    <field name="VAR">num</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id=";DB9DhJNq]p@JXQpchPH">
+                    <field name="NUM">1000</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="THENRETURN">
+              <block type="text_join" id="6Uu@_]cmgFQSL_TBAHp~">
+                <mutation items="2"></mutation>
+                <value name="ADD0">
+                  <block type="math_format_as_decimal" id="JPsUNn.FD+Ol8[0X%0%[">
+                    <value name="NUM">
+                      <block type="math_division" id="?A=1p-9+7,zC:5y?csk@">
+                        <value name="A">
+                          <block type="lexical_variable_get" id="Qu+;kH;VtKe*Y]~=GI,l">
+                            <field name="VAR">num</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="YYrEyxoOC-mM`{yj~$!J">
+                            <field name="NUM">1000</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="PLACES">
+                      <block type="math_number" id="Moj{1riGLJ31_r+8!N^9">
+                        <field name="NUM">1</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ADD1">
+                  <block type="text" id="?IvqlvS3_uocf:pdB;jc">
+                    <field name="TEXT">K</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ELSERETURN">
+              <block type="lexical_variable_get" id="^$*N-2VXZ8n/3:[TE^f-">
+                <field name="VAR">num</field>
+              </block>
+            </value>
+          </block>
+        </value>
+      </block>
+    </value>
+  </block>
+  <yacodeblocks ya-version="247" language-version="34"></yacodeblocks>
+</xml>

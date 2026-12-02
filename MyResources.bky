@@ -1,0 +1,816 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <block type="component_event" id="./5D2Hr5N:r58{%YB`SL" x="-510" y="-918">
+    <mutation component_type="Form" is_generic="false" instance_name="MyResources" event_name="Initialize"></mutation>
+    <field name="COMPONENT_SELECTOR">MyResources</field>
+    <statement name="DO">
+      <block type="component_set_get" id="^~[qLYXS#x`@,|0=4reK">
+        <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Wheat"></mutation>
+        <field name="COMPONENT_SELECTOR">My_Wheat</field>
+        <field name="PROP">Text</field>
+        <value name="VALUE">
+          <block type="component_method" id="g$HZu%b9(.(WQhk@kTKi">
+            <mutation component_type="TinyDB" method_name="GetValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+            <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+            <value name="ARG0">
+              <block type="text" id="kpV@A]ed,m6-3sTd+X^w">
+                <field name="TEXT">MyWheat</field>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="math_number" id="Eex(W^EWgDS5Bzr3Bi#D">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="component_set_get" id="UE4G**HCv0tMXPfpT%W`">
+            <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Wood"></mutation>
+            <field name="COMPONENT_SELECTOR">My_Wood</field>
+            <field name="PROP">Text</field>
+            <value name="VALUE">
+              <block type="component_method" id="ASZ`NSYJ.$}Pzo,m{2sm">
+                <mutation component_type="TinyDB" method_name="GetValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                <value name="ARG0">
+                  <block type="text" id="3tai[*?BMTwFw1UnJeLh">
+                    <field name="TEXT">MyWood</field>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="math_number" id=")3#u/p3Gw1KEB!n*+C#M">
+                    <field name="NUM">0</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <next>
+              <block type="component_set_get" id="aYoEdb:(z0fSFpH,j5r=">
+                <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Stone"></mutation>
+                <field name="COMPONENT_SELECTOR">My_Stone</field>
+                <field name="PROP">Text</field>
+                <value name="VALUE">
+                  <block type="component_method" id="/s$7QNVG^_*3rJCw]p-)">
+                    <mutation component_type="TinyDB" method_name="GetValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                    <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                    <value name="ARG0">
+                      <block type="text" id=")RrMdOwq3m=j29:-L{Cl">
+                        <field name="TEXT">MyStone</field>
+                      </block>
+                    </value>
+                    <value name="ARG1">
+                      <block type="math_number" id="(cGJ2Fw3.Mowd|33=LbN">
+                        <field name="NUM">0</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="component_set_get" id="o]pL-b-rAv1IJX5)MpHj">
+                    <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Iron"></mutation>
+                    <field name="COMPONENT_SELECTOR">My_Iron</field>
+                    <field name="PROP">Text</field>
+                    <value name="VALUE">
+                      <block type="component_method" id="ckd(Mt^|W%r(8Be-8U4A">
+                        <mutation component_type="TinyDB" method_name="GetValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                        <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                        <value name="ARG0">
+                          <block type="text" id="e(]7lXdQJE~e9.yV%Amj">
+                            <field name="TEXT">MyIron</field>
+                          </block>
+                        </value>
+                        <value name="ARG1">
+                          <block type="math_number" id="-)P3Yu79;.n_1{B+2|1$">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="component_set_get" id="NVEeeW3A96yk8acMW4J]">
+                        <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Gold"></mutation>
+                        <field name="COMPONENT_SELECTOR">My_Gold</field>
+                        <field name="PROP">Text</field>
+                        <value name="VALUE">
+                          <block type="component_method" id="_*|4YV7J0z}]yIhEI=|p">
+                            <mutation component_type="TinyDB" method_name="GetValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                            <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                            <value name="ARG0">
+                              <block type="text" id="dKHQ7346L$S2Z,#[yv`u">
+                                <field name="TEXT">MyGold</field>
+                              </block>
+                            </value>
+                            <value name="ARG1">
+                              <block type="math_number" id="y68{PnP[y94A79!q$D-|">
+                                <field name="NUM">0</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="component_set_get" id="f:4aX2(zhHFXSWHjYjIb">
+                            <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Mins"></mutation>
+                            <field name="COMPONENT_SELECTOR">My_Mins</field>
+                            <field name="PROP">Text</field>
+                            <value name="VALUE">
+                              <block type="component_method" id="T]xirHc?upT+9k}{ML@T">
+                                <mutation component_type="TinyDB" method_name="GetValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                                <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                                <value name="ARG0">
+                                  <block type="text" id="D-.a[Yw3OvGe)/#(iu0$">
+                                    <field name="TEXT">MyMins</field>
+                                  </block>
+                                </value>
+                                <value name="ARG1">
+                                  <block type="math_number" id=",lO)}YlRT)%],j^UNgmm">
+                                    <field name="NUM">0</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="component_method" id="~_JvicHfHV(b72V%GG.x">
+                                <mutation component_type="TextRecognition" method_name="DownloadModules" is_generic="false" instance_name="TextRecognition1"></mutation>
+                                <field name="COMPONENT_SELECTOR">TextRecognition1</field>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="W,-p*aqNsI}Zp*g,:,(y" x="-510" y="-130">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_SaveRes" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_SaveRes</field>
+    <statement name="DO">
+      <block type="component_method" id="Vg?~^4)o`trl~H?DU~y5">
+        <mutation component_type="TinyDB" method_name="StoreValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+        <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+        <value name="ARG0">
+          <block type="text" id="3+djIcArwhYX+98p5w,q">
+            <field name="TEXT">MyWheat</field>
+          </block>
+        </value>
+        <value name="ARG1">
+          <block type="component_set_get" id="w,[~UDvxKxu6}r#%S6fu">
+            <mutation component_type="TextBox" set_or_get="get" property_name="Text" is_generic="false" instance_name="My_Wheat"></mutation>
+            <field name="COMPONENT_SELECTOR">My_Wheat</field>
+            <field name="PROP">Text</field>
+          </block>
+        </value>
+        <next>
+          <block type="component_method" id="c|I$qK8Ml7uZ}$p$J0}U">
+            <mutation component_type="TinyDB" method_name="StoreValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+            <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+            <value name="ARG0">
+              <block type="text" id="OxX_q:HRzZT)]FK}zhEY">
+                <field name="TEXT">MyWood</field>
+              </block>
+            </value>
+            <value name="ARG1">
+              <block type="component_set_get" id="Tj7w`QJRj^O1UST+mV~O">
+                <mutation component_type="TextBox" set_or_get="get" property_name="Text" is_generic="false" instance_name="My_Wood"></mutation>
+                <field name="COMPONENT_SELECTOR">My_Wood</field>
+                <field name="PROP">Text</field>
+              </block>
+            </value>
+            <next>
+              <block type="component_method" id="k2up;aA:fd@SfALNw~,x">
+                <mutation component_type="TinyDB" method_name="StoreValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                <value name="ARG0">
+                  <block type="text" id="v:H)L??rYviD[Cfc~HCZ">
+                    <field name="TEXT">MyStone</field>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="component_set_get" id="jpGhVkY}yR-WTopvpXVi">
+                    <mutation component_type="TextBox" set_or_get="get" property_name="Text" is_generic="false" instance_name="My_Stone"></mutation>
+                    <field name="COMPONENT_SELECTOR">My_Stone</field>
+                    <field name="PROP">Text</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="component_method" id="ta2x%8C..+EqKg`;IuX2">
+                    <mutation component_type="TinyDB" method_name="StoreValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                    <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                    <value name="ARG0">
+                      <block type="text" id="I7Jimo@n0(^TKVN0Ap#~">
+                        <field name="TEXT">MyIron</field>
+                      </block>
+                    </value>
+                    <value name="ARG1">
+                      <block type="component_set_get" id="|P;_;N{V!Nu@V5:bD$_0">
+                        <mutation component_type="TextBox" set_or_get="get" property_name="Text" is_generic="false" instance_name="My_Iron"></mutation>
+                        <field name="COMPONENT_SELECTOR">My_Iron</field>
+                        <field name="PROP">Text</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="component_method" id="HWbWAJA3LL3e~*#{{~P=">
+                        <mutation component_type="TinyDB" method_name="StoreValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                        <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                        <value name="ARG0">
+                          <block type="text" id="$2,$:Gsr0#1r0br?X3I-">
+                            <field name="TEXT">MyGold</field>
+                          </block>
+                        </value>
+                        <value name="ARG1">
+                          <block type="component_set_get" id="Mr}U+[C-=]Cm!OL.=.@0">
+                            <mutation component_type="TextBox" set_or_get="get" property_name="Text" is_generic="false" instance_name="My_Gold"></mutation>
+                            <field name="COMPONENT_SELECTOR">My_Gold</field>
+                            <field name="PROP">Text</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="component_method" id="x:2zT)IHVXe5G*b5c8/p">
+                            <mutation component_type="TinyDB" method_name="StoreValue" is_generic="false" instance_name="Tiny_DB1"></mutation>
+                            <field name="COMPONENT_SELECTOR">Tiny_DB1</field>
+                            <value name="ARG0">
+                              <block type="text" id=":b~2t)-#3zwyGAo*hEN_">
+                                <field name="TEXT">MyMins</field>
+                              </block>
+                            </value>
+                            <value name="ARG1">
+                              <block type="component_set_get" id="9$-smyQy0c)(BQ*i(I(7">
+                                <mutation component_type="TextBox" set_or_get="get" property_name="Text" is_generic="false" instance_name="My_Mins"></mutation>
+                                <field name="COMPONENT_SELECTOR">My_Mins</field>
+                                <field name="PROP">Text</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="component_set_get" id="j5SqWLwcOAA`:[%ZX%xm">
+                                <mutation component_type="MakeroidCardView" set_or_get="set" property_name="Visible" is_generic="false" instance_name="Card_All"></mutation>
+                                <field name="COMPONENT_SELECTOR">Card_All</field>
+                                <field name="PROP">Visible</field>
+                                <value name="VALUE">
+                                  <block type="logic_false" id="oznX*W/v}93A3ET2q=8I">
+                                    <field name="BOOL">FALSE</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="component_set_get" id="Y!2Eu!Y?vCfG[knMOEzs">
+                                    <mutation component_type="MakeroidCardView" set_or_get="set" property_name="Visible" is_generic="false" instance_name="Card_All"></mutation>
+                                    <field name="COMPONENT_SELECTOR">Card_All</field>
+                                    <field name="PROP">Visible</field>
+                                    <value name="VALUE">
+                                      <block type="logic_false" id="0o!|W43plY)|te[U)t/i">
+                                        <field name="BOOL">TRUE</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="component_set_get" id="g7l6efkE@W^.yG6M[#g[">
+                                        <mutation component_type="MakeroidCardView" set_or_get="set" property_name="Visible" is_generic="false" instance_name="Card_time"></mutation>
+                                        <field name="COMPONENT_SELECTOR">Card_time</field>
+                                        <field name="PROP">Visible</field>
+                                        <value name="VALUE">
+                                          <block type="logic_false" id="^!9=11=SXkz%?h-CIGBD">
+                                            <field name="BOOL">FALSE</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="component_set_get" id="9}?e(_%^WQN~PN4yv}#3">
+                                            <mutation component_type="MakeroidCardView" set_or_get="set" property_name="Visible" is_generic="false" instance_name="Card_time"></mutation>
+                                            <field name="COMPONENT_SELECTOR">Card_time</field>
+                                            <field name="PROP">Visible</field>
+                                            <value name="VALUE">
+                                              <block type="logic_false" id="RT@:Nrnx-bIb$,]gGzA;">
+                                                <field name="BOOL">TRUE</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="component_set_get" id="L@bVDp+|8X2B/JN;IHXr" x="0" y="0">
+    <mutation component_type="Image" set_or_get="set" property_name="Picture" is_generic="false" instance_name="Image7"></mutation>
+    <field name="COMPONENT_SELECTOR">Image7</field>
+    <field name="PROP">Picture</field>
+  </block>
+  <block type="helpers_assets" id="{K9:=[qexcG)^ry;Qe!+" x="0" y="0"></block>
+  <block type="component_set_get" id="J%pPRj[#q!wAtu{0$60{" x="0" y="0">
+    <mutation component_type="Image" set_or_get="set" property_name="Picture" is_generic="false" instance_name="Image7"></mutation>
+    <field name="COMPONENT_SELECTOR">Image7</field>
+    <field name="PROP">Picture</field>
+  </block>
+  <block type="helpers_assets" id="57P,e2V`L(Ofu4]#9Mi5" x="0" y="0"></block>
+  <block type="component_set_get" id="?s+{F6x1#[|S3[a:uw#q" x="0" y="0">
+    <mutation component_type="Image" set_or_get="set" property_name="Picture" is_generic="false" instance_name="Image7"></mutation>
+    <field name="COMPONENT_SELECTOR">Image7</field>
+    <field name="PROP">Picture</field>
+  </block>
+  <block type="helpers_assets" id=";jdmFsTEo_qKpFIC(=Rt" x="0" y="0"></block>
+  <block type="component_set_get" id=",3mdW}t2,^?nMe52`tH*" x="0" y="0">
+    <mutation component_type="Image" set_or_get="set" property_name="Picture" is_generic="false" instance_name="Image7"></mutation>
+    <field name="COMPONENT_SELECTOR">Image7</field>
+    <field name="PROP">Picture</field>
+  </block>
+  <block type="helpers_assets" id="cp!Cc0hiMS7m4{)m.T2d" x="0" y="0"></block>
+  <block type="component_set_get" id="l^}mV#ZR(-2#|X.(0X^1" x="0" y="0">
+    <mutation component_type="Image" set_or_get="set" property_name="Picture" is_generic="false" instance_name="Image7"></mutation>
+    <field name="COMPONENT_SELECTOR">Image7</field>
+    <field name="PROP">Picture</field>
+  </block>
+  <block type="helpers_assets" id="4p]S=*HW$57^L!p?gN3l" x="0" y="0"></block>
+  <block type="component_set_get" id="/iq3.uR_cff[=#9L?3zm" x="0" y="0">
+    <mutation component_type="Image" set_or_get="set" property_name="Picture" is_generic="false" instance_name="Image7"></mutation>
+    <field name="COMPONENT_SELECTOR">Image7</field>
+    <field name="PROP">Picture</field>
+  </block>
+  <block type="helpers_assets" id="9=KrS$a|e$r*v|YQrr9l" x="0" y="0"></block>
+  <block type="component_event" id="l*3A9xr(fkq8!/8/058D" x="-510" y="490">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_Back2" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_Back2</field>
+    <statement name="DO">
+      <block type="controls_closeScreen" id="y+DRv7@fH;ACzts!KCk5"></block>
+    </statement>
+  </block>
+  <block type="procedures_defreturn" id="]h0HuRz_u,?0_.tJVr=+" x="-510" y="570">
+    <mutation>
+      <arg name="raw_txt"></arg>
+    </mutation>
+    <field name="NAME">Parse_Game_Num</field>
+    <field name="VAR0">raw_txt</field>
+    <value name="RETURN">
+      <block type="local_declaration_expression" id="}knkgNApglg%(72|.(cd">
+        <mutation>
+          <localname name="clean"></localname>
+        </mutation>
+        <field name="VAR0">clean</field>
+        <value name="DECL0">
+          <block type="text_replace_all" id="*[8V_UJX*ME-MN*)P].{">
+            <value name="TEXT">
+              <block type="lexical_variable_get" id="XsBj]aCzku.6eS%kaCj=">
+                <field name="VAR">raw_txt</field>
+              </block>
+            </value>
+            <value name="SEGMENT">
+              <block type="text" id="7t:|-Y/1[y6U/RtO}~gs">
+                <field name="TEXT"> </field>
+              </block>
+            </value>
+            <value name="REPLACEMENT">
+              <block type="text" id="M8aHMp-]pM5Xs2+X{uZF">
+                <field name="TEXT"></field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <value name="RETURN">
+          <block type="controls_choose" id="Wjox555elYjYF~i@aMlQ">
+            <value name="TEST">
+              <block type="text_contains" id="K%g,,`UAb]Bk:EcoNgx8">
+                <value name="TEXT">
+                  <block type="lexical_variable_get" id="s;pt!VENHRIb0cclJe`i">
+                    <field name="VAR">clean</field>
+                  </block>
+                </value>
+                <value name="PIECE">
+                  <block type="text" id="OkxH%tJu$`ovGA)0O4YC">
+                    <field name="TEXT">M</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="THENRETURN">
+              <block type="math_multiply" id="VUEJKun_P^XXCZWQ.-b*">
+                <mutation items="2"></mutation>
+                <value name="NUM0">
+                  <block type="text_replace_all" id="$[Xj0mMCt;jT7HeM8+F0">
+                    <value name="TEXT">
+                      <block type="lexical_variable_get" id="+9jyHmQOnxocFx@gg!,,">
+                        <field name="VAR">clean</field>
+                      </block>
+                    </value>
+                    <value name="SEGMENT">
+                      <block type="text" id="SI;I$Eq/fTSeu)]clY{3">
+                        <field name="TEXT">M</field>
+                      </block>
+                    </value>
+                    <value name="REPLACEMENT">
+                      <block type="text" id="hB!DI7N{rfePhH)!UEf9">
+                        <field name="TEXT"></field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="NUM1">
+                  <block type="math_number" id="ID=Vzfko.pn(+W;jvW{)">
+                    <field name="NUM">1000000</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="ELSERETURN">
+              <block type="controls_choose" id="!^xz(?/f%I{poeJ_a=V)">
+                <value name="TEST">
+                  <block type="text_contains" id="jyN^TFqK=?;q3.G@%riR">
+                    <value name="TEXT">
+                      <block type="lexical_variable_get" id="!b1t_aTepJtoKb[-0AV`">
+                        <field name="VAR">clean</field>
+                      </block>
+                    </value>
+                    <value name="PIECE">
+                      <block type="text" id="!XF#Qe|}rWkLG/eLLK_M">
+                        <field name="TEXT">K</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="THENRETURN">
+                  <block type="math_multiply" id="Gm~[z=1mQc(Nn9ie+chc">
+                    <mutation items="2"></mutation>
+                    <value name="NUM0">
+                      <block type="text_replace_all" id="jgAzg6tS|D}6tqK,HK4^">
+                        <value name="TEXT">
+                          <block type="lexical_variable_get" id="9X%1LQD[{[]m(aB?h4)2">
+                            <field name="VAR">clean</field>
+                          </block>
+                        </value>
+                        <value name="SEGMENT">
+                          <block type="text" id="@FErhMWlB.@ijnk+@x]v">
+                            <field name="TEXT">K</field>
+                          </block>
+                        </value>
+                        <value name="REPLACEMENT">
+                          <block type="text" id="SM`iHspF3t#Q{GP:jV^~">
+                            <field name="TEXT"></field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="NUM1">
+                      <block type="math_number" id="V=u~cK!f$X*6DascW3~H">
+                        <field name="NUM">1000</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="ELSERETURN">
+                  <block type="lexical_variable_get" id="m]i9wzS:f0a5mEA{V9v{">
+                    <field name="VAR">clean</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+      </block>
+    </value>
+  </block>
+  <block type="component_event" id="`ea7KokrSuEnWjTTmvyA" x="-510" y="1030">
+    <mutation component_type="ImagePicker" is_generic="false" instance_name="Picker_Res" event_name="AfterPicking"></mutation>
+    <field name="COMPONENT_SELECTOR">Picker_Res</field>
+    <statement name="DO">
+      <block type="component_set_get" id="EV4t;J{ir^aj$dvhXZ1-">
+        <mutation component_type="ImagePicker" set_or_get="set" property_name="Text" is_generic="false" instance_name="Picker_Res"></mutation>
+        <field name="COMPONENT_SELECTOR">Picker_Res</field>
+        <field name="PROP">Text</field>
+        <value name="VALUE">
+          <block type="text" id="37fGE,R$LCwvZ9%NUOqW">
+            <field name="TEXT">جاري قراءة الصورة</field>
+          </block>
+        </value>
+        <next>
+          <block type="component_set_get" id="={/%c]nYYeI+)6#?aiBj">
+            <mutation component_type="Image" set_or_get="set" property_name="Picture" is_generic="false" instance_name="Image7"></mutation>
+            <field name="COMPONENT_SELECTOR">Image7</field>
+            <field name="PROP">Picture</field>
+            <value name="VALUE">
+              <block type="component_set_get" id="f#AVN=d0M!Dar_Z]ezw!">
+                <mutation component_type="ImagePicker" set_or_get="get" property_name="Selection" is_generic="false" instance_name="Picker_Res"></mutation>
+                <field name="COMPONENT_SELECTOR">Picker_Res</field>
+                <field name="PROP">Selection</field>
+              </block>
+            </value>
+            <next>
+              <block type="component_method" id="D0Y2~8K|P0y,ywZ5fK[T">
+                <mutation component_type="TextRecognition" method_name="ProcessImageView" is_generic="false" instance_name="TextRecognition1"></mutation>
+                <field name="COMPONENT_SELECTOR">TextRecognition1</field>
+                <value name="ARG0">
+                  <block type="component_component_block" id="Yb0OtSc^nh:B+7Ym0q};">
+                    <mutation component_type="Image" instance_name="Image7"></mutation>
+                    <field name="COMPONENT_SELECTOR">Image7</field>
+                  </block>
+                </value>
+                <value name="ARG1">
+                  <block type="math_number" id="kedd@C$d5P=Pd]quN:6S">
+                    <field name="NUM">0</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="i8nh!JW}U#sU3BtI@r(F" x="-510" y="1230">
+    <mutation component_type="TextRecognition" is_generic="false" instance_name="TextRecognition1" event_name="RecognitionSuccessful"></mutation>
+    <field name="COMPONENT_SELECTOR">TextRecognition1</field>
+    <statement name="DO">
+      <block type="local_declaration_statement" id="`z@_bbbBQ8{tn}TT/g,U">
+        <mutation>
+          <localname name="All_Lines"></localname>
+        </mutation>
+        <field name="VAR0">All_Lines</field>
+        <value name="DECL0">
+          <block type="text_split" id="SniWnTtLhBB8GHP`R_5r">
+            <mutation mode="SPLIT"></mutation>
+            <field name="OP">SPLIT</field>
+            <value name="TEXT">
+              <block type="lexical_variable_get" id="2ftuiFl0kRpa24xO$~PM">
+                <mutation>
+                  <eventparam name="text"></eventparam>
+                </mutation>
+                <field name="VAR">text</field>
+              </block>
+            </value>
+            <value name="AT">
+              <block type="text" id="d!:Y@m1E+VHs?-hn{9@e">
+                <field name="TEXT">\n</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="STACK">
+          <block type="local_declaration_statement" id="j5GE5k,z(Sa9U|GR7R(n">
+            <mutation>
+              <localname name="Valid_Nums"></localname>
+            </mutation>
+            <field name="VAR0">Valid_Nums</field>
+            <value name="DECL0">
+              <block type="lists_create_with" id="]BP(RrS#sW-.KMQZZejG">
+                <mutation items="0"></mutation>
+              </block>
+            </value>
+            <statement name="STACK">
+              <block type="controls_forEach" id="Z[{.=_Bemc,.4sX;s?8=">
+                <field name="VAR">line</field>
+                <value name="LIST">
+                  <block type="lexical_variable_get" id="7JM!qPyTT(Z/Q}j1{^YI">
+                    <field name="VAR">All_Lines</field>
+                  </block>
+                </value>
+                <statement name="DO">
+                  <block type="controls_if" id="U}w6IfJ`/3Jjnbh3E88c">
+                    <value name="IF0">
+                      <block type="logic_operation" id="ML+Y-28+uBv)3(Xjcov1">
+                        <mutation items="2"></mutation>
+                        <field name="OP">AND</field>
+                        <value name="A">
+                          <block type="logic_operation" id="?74UmFS@}~Cio=880rv[">
+                            <mutation items="2"></mutation>
+                            <field name="OP">OR</field>
+                            <value name="A">
+                              <block type="text_contains" id="n(7$O342,v@mrRk]|7zd">
+                                <value name="TEXT">
+                                  <block type="lexical_variable_get" id=".4u=i2p6hi[*/,!CySwP">
+                                    <field name="VAR">line</field>
+                                  </block>
+                                </value>
+                                <value name="PIECE">
+                                  <block type="text" id="`)%`d3fAn$0X5@d==fs_">
+                                    <field name="TEXT">M</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="text_contains" id=";[%v2czoYpD[O_$09CKd">
+                                <value name="TEXT">
+                                  <block type="lexical_variable_get" id="Vr]Nu{n|M-2JC-7Xz+(w">
+                                    <field name="VAR">line</field>
+                                  </block>
+                                </value>
+                                <value name="PIECE">
+                                  <block type="text" id="MZod6zSz@5BYZc,ktEZ$">
+                                    <field name="TEXT">K</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="logic_negate" id="5,Im=ql+VFNW{]nX97oO">
+                            <value name="BOOL">
+                              <block type="text_contains" id="v!-W_j?PR,GCh65}u^`l">
+                                <value name="TEXT">
+                                  <block type="lexical_variable_get" id="UiXqD~eI)BN*fYIbRl]Y">
+                                    <field name="VAR">line</field>
+                                  </block>
+                                </value>
+                                <value name="PIECE">
+                                  <block type="text" id="Q7-AQ5(V-*7fT(s0`6h`">
+                                    <field name="TEXT">/</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="lists_add_items" id=".{4L/KnQp%1hRolGi;qg">
+                        <mutation items="1"></mutation>
+                        <value name="LIST">
+                          <block type="lexical_variable_get" id="1bd1I,F-@v2JQIrcCfM8">
+                            <field name="VAR">Valid_Nums</field>
+                          </block>
+                        </value>
+                        <value name="ITEM0">
+                          <block type="lexical_variable_get" id=";$0Zg]{vu5/?}_wFQJnX">
+                            <field name="VAR">line</field>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                  </block>
+                </statement>
+                <next>
+                  <block type="controls_if" id="tT8nZa.C0fOXvJlnx91i">
+                    <value name="IF0">
+                      <block type="math_compare" id="$aJ!mFD0[);_af]#KKea">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="lists_length" id="}fPg!*EQ3oJcRVl-;dpS">
+                            <value name="LIST">
+                              <block type="lexical_variable_get" id="t+GwVadg|4uz/;Krf(h5">
+                                <field name="VAR">Valid_Nums</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="L{!nG|cGpgwZbBjj2lf@">
+                            <field name="NUM">8</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="component_set_get" id="QlJ|t@d%]Ge}OL%ZnIuh">
+                        <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Wheat"></mutation>
+                        <field name="COMPONENT_SELECTOR">My_Wheat</field>
+                        <field name="PROP">Text</field>
+                        <value name="VALUE">
+                          <block type="procedures_callreturn" id="xEb6U26mhN4@|SSkstNw" inline="false">
+                            <mutation name="Parse_Game_Num">
+                              <arg name="raw_txt"></arg>
+                            </mutation>
+                            <field name="PROCNAME">Parse_Game_Num</field>
+                            <value name="ARG0">
+                              <block type="lists_select_item" id="g@MIU!Ali$/M{GD_c;BI">
+                                <value name="LIST">
+                                  <block type="lexical_variable_get" id="TRA[vd,t(e,0grm%!|g`">
+                                    <field name="VAR">Valid_Nums</field>
+                                  </block>
+                                </value>
+                                <value name="NUM">
+                                  <block type="math_number" id="E1uI_XZVPyI@7TNs9uVb">
+                                    <field name="NUM">2</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="component_set_get" id="Aw2hGM]e-Or29OoP9Lx~">
+                            <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Wood"></mutation>
+                            <field name="COMPONENT_SELECTOR">My_Wood</field>
+                            <field name="PROP">Text</field>
+                            <value name="VALUE">
+                              <block type="procedures_callreturn" id="Yy1+FS{G?jko`JS)sWEQ" inline="false">
+                                <mutation name="Parse_Game_Num">
+                                  <arg name="raw_txt"></arg>
+                                </mutation>
+                                <field name="PROCNAME">Parse_Game_Num</field>
+                                <value name="ARG0">
+                                  <block type="lists_select_item" id="a`)L2AY(~jKL}MV(iJtF">
+                                    <value name="LIST">
+                                      <block type="lexical_variable_get" id="Fm[?z*SF-)z.cAlC,lYO">
+                                        <field name="VAR">Valid_Nums</field>
+                                      </block>
+                                    </value>
+                                    <value name="NUM">
+                                      <block type="math_number" id="jW`4JQ/191V#-w7TFf/y">
+                                        <field name="NUM">4</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="component_set_get" id="AOS/m0_ZCIN}0[rVK!oa">
+                                <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Stone"></mutation>
+                                <field name="COMPONENT_SELECTOR">My_Stone</field>
+                                <field name="PROP">Text</field>
+                                <value name="VALUE">
+                                  <block type="procedures_callreturn" id="X$HY~Gr(,+7hTFVT,RAQ" inline="false">
+                                    <mutation name="Parse_Game_Num">
+                                      <arg name="raw_txt"></arg>
+                                    </mutation>
+                                    <field name="PROCNAME">Parse_Game_Num</field>
+                                    <value name="ARG0">
+                                      <block type="lists_select_item" id="$]#DU%sey;^,}9{k(_[c">
+                                        <value name="LIST">
+                                          <block type="lexical_variable_get" id="1Fay6)1a5bzfZt4nHBtV">
+                                            <field name="VAR">Valid_Nums</field>
+                                          </block>
+                                        </value>
+                                        <value name="NUM">
+                                          <block type="math_number" id="wM-Uls0d0Ig{n!MigEa~">
+                                            <field name="NUM">6</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="component_set_get" id="z{%aDS=qPDl]z;.^(BG]">
+                                    <mutation component_type="TextBox" set_or_get="set" property_name="Text" is_generic="false" instance_name="My_Iron"></mutation>
+                                    <field name="COMPONENT_SELECTOR">My_Iron</field>
+                                    <field name="PROP">Text</field>
+                                    <value name="VALUE">
+                                      <block type="procedures_callreturn" id="ZI#qnWr4{-SS,eM2AYEW" inline="false">
+                                        <mutation name="Parse_Game_Num">
+                                          <arg name="raw_txt"></arg>
+                                        </mutation>
+                                        <field name="PROCNAME">Parse_Game_Num</field>
+                                        <value name="ARG0">
+                                          <block type="lists_select_item" id="#0jHgNVmh@sAA=DoWVgz">
+                                            <value name="LIST">
+                                              <block type="lexical_variable_get" id="%Lgm2/nuR_n3*$?%:OlL">
+                                                <field name="VAR">Valid_Nums</field>
+                                              </block>
+                                            </value>
+                                            <value name="NUM">
+                                              <block type="math_number" id="Cc$2GW88Q61:z~Q_=(6B">
+                                                <field name="NUM">8</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="component_set_get" id=";R~^J5L=hOZ0[zcy+fF#">
+                                        <mutation component_type="ImagePicker" set_or_get="set" property_name="Text" is_generic="false" instance_name="Picker_Res"></mutation>
+                                        <field name="COMPONENT_SELECTOR">Picker_Res</field>
+                                        <field name="PROP">Text</field>
+                                        <value name="VALUE">
+                                          <block type="text" id="2tX(?GG[uFZ/9!%E)Rt6">
+                                            <field name="TEXT">تم الاستيراد</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <yacodeblocks ya-version="247" language-version="34"></yacodeblocks>
+</xml>

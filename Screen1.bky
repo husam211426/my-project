@@ -1,0 +1,55 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+  <block type="component_event" id="u,cZM^ZV[:1+S|WDw5N!" x="-530" y="-250">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_GoAdd" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_GoAdd</field>
+    <statement name="DO">
+      <block type="controls_openAnotherScreen" id="Pet]Bvlxf6H3Dz8Is*Tg">
+        <value name="SCREEN">
+          <block type="helpers_screen_names" id="z3AuI=i9m.q44J0?:T`m">
+            <field name="SCREEN">AddBuilding</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="P=+Uv-uD(I/U-;bP~Xm-" x="-530" y="-170">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_GoResources" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_GoResources</field>
+    <statement name="DO">
+      <block type="controls_openAnotherScreen" id="{BH]qb7K:Uw7Sk;}4%zf">
+        <value name="SCREEN">
+          <block type="helpers_screen_names" id="Q*bRvsLFgj1(M_gOh!6/">
+            <field name="SCREEN">MyResources</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="z!|o2j@r(1l4*P2_|k2Y" x="-530" y="-90">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_GoCalc" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_GoCalc</field>
+    <statement name="DO">
+      <block type="controls_openAnotherScreen" id="iN87^xA8k3414lr~H[[B">
+        <value name="SCREEN">
+          <block type="helpers_screen_names" id="PH*j3u#grbJHCtYx[l|4">
+            <field name="SCREEN">Calculate</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <block type="component_event" id="}_1VsPf})`at1aCG8p(1" x="-530" y="-10">
+    <mutation component_type="Button" is_generic="false" instance_name="Btn_GoHistory" event_name="Click"></mutation>
+    <field name="COMPONENT_SELECTOR">Btn_GoHistory</field>
+    <statement name="DO">
+      <block type="controls_openAnotherScreen" id="j_V_I5=*rme~hpXRc357">
+        <value name="SCREEN">
+          <block type="helpers_screen_names" id="?Iw`8nikf2*~_%DrVz#*">
+            <field name="SCREEN">History</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <yacodeblocks ya-version="247" language-version="34"></yacodeblocks>
+</xml>
